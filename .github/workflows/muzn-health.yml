@@ -1,0 +1,34 @@
+# Muzn 2.0: checks every model and data source the app uses, daily and on changes to the check.
+# A failing scheduled run opens (or updates) one issue so a dead source is noticed.
+name: Muzn health
+
+on:
+  schedule:
+    - cron: "37 4 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: ["tools/health.py", ".github/workflows/muzn-health.yml", "Core/**"]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check sources
+        id: check
+        run: |
+          set -o pipefail
+          python3 tools/health.py | tee report.md
+      - name: Open or update issue
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="مُزن: مصدر بيانات توقف"
+          body="$(printf 'فحص اليوم وجد مصدراً لا يعيد بيانات:\n\n'; cat report.md)"
+          n=$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

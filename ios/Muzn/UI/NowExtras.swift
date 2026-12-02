@@ -1,0 +1,166 @@
+import SwiftUI
+
+// Muzn 1.2 cards on the "الآن" screen.
+
+extension Warning {
+    var color: Color { level >= 3 ? Theme.red : level == 2 ? Theme.fixed(0xF08A1F) : Theme.fixed(0xE8B500) }
+    var levelName: String { ["", "أصفر", "برتقالي", "أحمر"][max(1, min(3, level))] }
+}
+
+/// Official NCM warnings covering the place.
+struct WarningsCard: View {
+    let warnings: [Warning]
+    @State private var open = false
+
+    var body: some View {
+        if let w = warnings.first {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 20)).foregroundStyle(w.color)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("إنذار \(w.levelName): \(w.event)").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                        Text("حتى \(Fmt.weekday(w.expires)) \(Fmt.clock(w.expires))" + (warnings.count > 1 ? " · و\(warnings.count - 1) إنذار آخر" : ""))
+                            .font(.system(size: 12)).foregroundStyle(Theme.text2)
+                    }
+                    Spacer()
+                    Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.text2)
+                }
+                if open {
+                    ForEach(warnings) { x in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("\(x.levelName) · \(x.event)").font(.system(size: 13, weight: .semibold)).foregroundStyle(x.color)
+                            if !x.detail.isEmpty { Text(x.detail).font(.system(size: 12)).foregroundStyle(Theme.text) }
+                            Text(x.area).font(.system(size: 11)).foregroundStyle(Theme.text2)
+                            Text("من \(Fmt.weekday(x.onset)) \(Fmt.clock(x.onset)) إلى \(Fmt.weekday(x.expires)) \(Fmt.clock(x.expires))").font(.system(size: 11)).foregroundStyle(Theme.text2)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    Text("المصدر: المركز الوطني للأرصاد (CC BY 4.0)").font(.system(size: 10)).foregroundStyle(Theme.text2)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(w.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(w.color.opacity(0.5), lineWidth: 1))
+            .contentShape(Rectangle())
+            .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { open.toggle() } }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+        }
+    }
+}
+
+/// A thunderstorm cell seen by satellite near the place.
+struct StormCard: View {
+    let storms: [StormNow]
+    var body: some View {
+        if let s = storms.first(where: { $0.minutes != nil }) ?? storms.first(where: { $0.km <= 80 }) {
+            HStack(spacing: 12) {
+                Image(systemName: "cloud.bolt.rain.fill").font(.system(size: 24)).foregroundStyle(Theme.fixed(0xF08A1F))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title(s)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                    Text("على بعد \(Int(s.km.rounded())) كم · تتحرك نحو \(Fmt.dir(s.dir)) \(Int(s.speedKmh.rounded())) كم/س · رصد الأقمار الصناعية")
+                        .font(.system(size: 12)).foregroundStyle(Theme.text2)
+                }
+                Spacer(minLength: 0)
+            }
+            .card()
+        }
+    }
+
+    private func title(_ s: StormNow) -> String {
+        guard let m = s.minutes else { return "خلية رعدية قريبة منك" }
+        return m <= 10 ? "عاصفة رعدية فوقك أو قريبة جداً" : "عاصفة رعدية تتجه نحوك · نحو \(m) دقيقة"
+    }
+}
+
+
+struct CyclonesCard: View {
+    let cyclones: [Cyclone]
+    var body: some View {
+        if let c = cyclones.first {
+            HStack(spacing: 12) {
+                Image(systemName: "hurricane").font(.system(size: 24)).foregroundStyle(c.level == "أحمر" ? Theme.red : Theme.fixed(0xF08A1F))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("إعصار \(c.name) · على بعد \(Int(c.km.rounded())) كم").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                    Text([c.severity, c.country.isEmpty ? nil : "قرب \(c.country)", "تنبيه \(c.level) · GDACS"].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.system(size: 12)).foregroundStyle(Theme.text2)
+                }
+                Spacer(minLength: 0)
+            }
+            .card()
+        }
+    }
+}
+
+struct WeeksCard: View {
+    let weeks: [WeekOutlook]
+    var body: some View {
+        if !weeks.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                CardTitle(title: "الأسابيع القادمة", trailing: "ECMWF")
+                ForEach(weeks.prefix(5), id: \.self) { w in
+                    HStack(spacing: 10) {
+                        Text("أسبوع " + Fmt.dayMonth(w.start)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text).frame(width: 84, alignment: .leading)
+                        Text(MuznCore.weekSentence(tempAnomaly: w.tempAnomaly, rainAnomaly: w.rainAnomaly)).font(.system(size: 12)).foregroundStyle(Theme.text2)
+                    }
+                }
+                Text("مقارنة بالمعتاد لهذه الأسابيع؛ اتجاه عام وليس توقعاً يومياً.").font(.system(size: 10)).foregroundStyle(Theme.text2)
+            }
+            .card()
+        }
+    }
+}
+
+struct SeaCard: View {
+    let sea: SeaNow
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "water.waves").font(.system(size: 22)).foregroundStyle(Theme.cyan)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("البحر " + MuznCore.seaState(waveM: sea.wave)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                Text([String(format: "الموج %.1f م", sea.wave), sea.period.map { "كل \(Int($0.rounded())) ث" }, sea.water.map { "الماء " + Fmt.t($0) }]
+                    .compactMap { $0 }.joined(separator: " · ")).font(.system(size: 12)).foregroundStyle(Theme.text2)
+            }
+            Spacer(minLength: 0)
+        }
+        .card()
+    }
+}
+
+struct WadisCard: View {
+    let wadis: [WadiRisk]
+    var body: some View {
+        let risky = wadis.filter { $0.level > 0 }
+        if !risky.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                CardTitle(title: "خطر جريان الأودية", trailing: "٢٤ ساعة")
+                ForEach(risky.prefix(4), id: \.self) { w in
+                    HStack {
+                        Circle().fill([Theme.empty, Theme.fixed(0xE8B500), Theme.fixed(0xF08A1F), Theme.red][w.level]).frame(width: 10, height: 10)
+                        Text(w.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
+                        Spacer()
+                        Text(String(format: "%.0f مم · %.0f كم", w.rain24, w.km)).font(.system(size: 12)).foregroundStyle(Theme.text2)
+                    }
+                }
+                Text("لا تعبر الأودية أثناء الجريان، ولا تخيّم في بطونها.").font(.system(size: 11)).foregroundStyle(Theme.text2)
+            }
+            .card()
+        }
+    }
+}
+
+extension Fmt {
+    static func dayMonth(_ d: Date) -> String {
+        let f = DateFormatter(); f.locale = arabicLocale; f.dateFormat = "d MMM"
+        return f.string(from: d)
+    }
+
+    /// UTCI for an hour (needs radiation; nil without it).
+    static func utci(_ h: Hour, lat: Double, lon: Double) -> Double? {
+        guard let sw = h.sw else { return nil }
+        let elev = MuznCore.sunElevation(time: h.time.timeIntervalSince1970 + 1800, lat: lat, lon: lon)
+        let mrt = MuznCore.meanRadiantTemperature(tC: h.temp, dni: h.dni ?? 0, diffuse: h.dhi ?? 0, global: sw, sunElevation: elev)
+        return MuznCore.utci(tC: h.temp, rh: h.humidity, windKmh: h.wind, mrtC: mrt)
+    }
+}

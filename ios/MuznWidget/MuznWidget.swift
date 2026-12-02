@@ -1,0 +1,212 @@
+import WidgetKit
+import SwiftUI
+import CoreLocation
+
+struct WxEntry: TimelineEntry, Codable {
+    var date: Date
+    var place: String
+    var temp: Double
+    var code: Int
+    var isDay: Bool
+    var tMax: Double
+    var tMin: Double
+    var sentence: String
+    var bars: [Double]
+    var days: [Day]
+    var ok: Bool
+    /// Rain expected in the next hour (mm), for the lock-screen gauge.
+    var rain1h: Double? = nil
+    /// 1.5: start of rain due within two hours, for a live countdown.
+    var rainStart: Date? = nil
+    var rainKind: String? = nil
+
+    /// Rain still ahead (the countdown runs by itself between updates).
+    var rainSoon: Date? { rainStart.flatMap { $0 > Date() ? $0 : nil } }
+
+    static let sample = WxEntry(date: Date(), place: "الرياض", temp: 24, code: 2, isDay: true, tMax: 29, tMin: 17,
+                                sentence: "مطر خفيف خلال 40 دقيقة، ويستمر نحو ساعة.", bars: [0, 0, 0.3, 0.8, 1.2, 0.9, 0.4, 0.1], days: [], ok: true)
+}
+
+struct Provider: TimelineProvider {
+    func placeholder(in context: Context) -> WxEntry { .sample }
+
+    func getSnapshot(in context: Context, completion: @escaping (WxEntry) -> Void) {
+        if context.isPreview { completion(.sample); return }
+        Task { completion(await load()) }
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<WxEntry>) -> Void) {
+        Task {
+            let e = await load()
+            completion(Timeline(entries: [e], policy: .after(Date().addingTimeInterval(e.ok ? 30 * 60 : 10 * 60))))
+        }
+    }
+
+    private func load() async -> WxEntry {
+        let loc: CLLocation? = await MainActor.run { CLLocationManager().location }
+        var name = "الرياض", lat = 24.7136, lon = 46.6753
+        if let l = loc {
+            lat = l.coordinate.latitude; lon = l.coordinate.longitude
+            let marks = try? await CLGeocoder().reverseGeocodeLocation(l, preferredLocale: Locale(identifier: "ar"))
+            name = marks?.first?.locality ?? marks?.first?.administrativeArea ?? "موقعي"
+        }
+        let key = "last_entry"
+        guard let f = try? await API.forecast(lat: lat, lon: lon, days: 6) else {
+            if let d = UserDefaults.standard.data(forKey: key), var e = try? JSONDecoder().decode(WxEntry.self, from: d) { e.date = Date(); return e }
+            var e = WxEntry.sample; e.ok = false; e.sentence = "تعذّر التحديث"; return e
+        }
+        let spell = Read.spell(f).flatMap { $0.startMin <= 120 && $0.startMin > 5 ? $0 : nil }
+        let e = WxEntry(date: Date(), place: name, temp: f.current.temp, code: f.current.code, isDay: f.current.isDay,
+                        tMax: f.today?.tMax ?? f.current.temp, tMin: f.today?.tMin ?? f.current.temp,
+                        sentence: Read.now(f, dustLevel: 0), bars: Read.nextTwoHours(f), days: Array(f.futureDays.prefix(5)), ok: true,
+                        rain1h: Read.nextTwoHours(f).prefix(4).reduce(0, +) / 4,
+                        rainStart: spell.map { Date().addingTimeInterval(Double($0.startMin) * 60) },
+                        rainKind: spell.map { WxCore.rainKind($0.peakMMh, ar: true) })
+        if let d = try? JSONEncoder().encode(e) { UserDefaults.standard.set(d, forKey: key) }
+        return e
+    }
+}
+
+struct WidgetBody: View {
+    @Environment(\.widgetFamily) private var family
+    let e: WxEntry
+
+    var body: some View {
+        switch family {
+        case .systemSmall: small
+        case .systemMedium: medium
+        case .accessoryCircular:
+            // The ring fills with the rain expected in the next hour (full at 2 mm).
+            Gauge(value: min(1, (e.rain1h ?? 0) / 2)) {
+                Image(systemName: "drop.fill")
+            } currentValueLabel: {
+                Text(Fmt.t(e.temp)).font(.system(size: 14, weight: .semibold))
+            }
+            .gaugeStyle(.accessoryCircular)
+        case .accessoryInline:
+            if let r = e.rainSoon { Text("المطر بعد ") + Text(r, style: .timer) } else { Text("\(Fmt.t(e.temp)) · \(e.sentence)") }
+        default:
+            if let r = e.rainSoon {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text((e.rainKind ?? "مطر") + " · " + e.place).font(.system(size: 12)).lineLimit(1)
+                    HStack(spacing: 6) {
+                        Text("المطر بعد").font(.system(size: 13, weight: .semibold))
+                        Text(timerInterval: Date()...r, countsDown: true, showsHours: false)
+                            .font(.system(size: 20, weight: .semibold).monospacedDigit()).environment(\.layoutDirection, .leftToRight)
+                    }
+                    Bars(values: e.bars, maxValue: max(2, e.bars.max() ?? 0), highlight: peak).frame(height: 14)
+                }
+            } else {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("\(e.place) \(Fmt.t(e.temp))").font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    Text(e.sentence).font(.system(size: 11)).lineLimit(2)
+                }
+                Bars(values: e.bars, maxValue: max(2, e.bars.max() ?? 0), highlight: nil).frame(width: 40, height: 30)
+            }
+            }
+        }
+    }
+
+    private var peak: Int? { e.bars.indices.max(by: { e.bars[$0] < e.bars[$1] }).flatMap { e.bars[$0] > 0.05 ? $0 : nil } }
+
+    /// Big countdown to rain in the cyan of the mockups, or the temperature.
+    @ViewBuilder private var headline: some View {
+        if let r = e.rainSoon {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("المطر بعد").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.cyan)
+                Text(timerInterval: Date()...r, countsDown: true, showsHours: false)
+                    .font(.system(size: 34, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.cyan)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+        } else {
+            Text(Fmt.t(e.temp)).font(.system(size: 42, weight: .semibold)).foregroundStyle(.white)
+        }
+    }
+
+    private var small: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(e.place).font(.system(size: 12)).foregroundStyle(Color(white: 0.63)).lineLimit(1)
+                Spacer()
+                WxGlyph(code: e.code, day: e.isDay, size: 26, onDark: true)
+            }
+            headline
+            Spacer(minLength: 0)
+            Text(e.sentence).font(.system(size: 11, weight: .medium)).foregroundStyle(.white).lineLimit(3)
+            Text("ع \(Fmt.t(e.tMax)) · ص \(Fmt.t(e.tMin))").font(.system(size: 10)).foregroundStyle(Color(white: 0.63))
+        }
+    }
+
+    private var medium: some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(e.place).font(.system(size: 12)).foregroundStyle(Color(white: 0.63)).lineLimit(1)
+                headline
+                Spacer(minLength: 0)
+                Text(e.sentence).font(.system(size: 11, weight: .medium)).foregroundStyle(.white).lineLimit(3)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("مطر الساعتين").font(.system(size: 11)).foregroundStyle(Color(white: 0.63))
+                Bars(values: e.bars, maxValue: max(2, e.bars.max() ?? 0), highlight: peak).frame(height: 54)
+                HStack(spacing: 6) {
+                    ForEach(e.days.prefix(4)) { d in
+                        VStack(spacing: 1) {
+                            WxGlyph(code: d.code, size: 18, onDark: true)
+                            Text(Fmt.t(d.tMax)).font(.system(size: 11, weight: .medium)).foregroundStyle(.white)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// Bars for the widget (no app colours that depend on the light/dark card).
+struct Bars: View {
+    let values: [Double]
+    var maxValue: Double
+    var highlight: Int?
+    var body: some View {
+        GeometryReader { g in
+            HStack(alignment: .bottom, spacing: 3) {
+                ForEach(values.indices, id: \.self) { i in
+                    ZStack(alignment: .bottom) {
+                        Capsule().fill(Color.white.opacity(0.1))
+                        if values[i] > 0.02 {
+                            Capsule().fill(i == highlight ? Theme.cyan : Theme.cyan.opacity(0.55))
+                                .frame(height: max(4, g.size.height * CGFloat(min(1, values[i] / maxValue))))
+                        }
+                    }
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+struct MuznWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "MuznWeather", provider: Provider()) { e in
+            WidgetBody(e: e)
+                .environment(\.layoutDirection, .rightToLeft)
+                .containerBackground(for: .widget) { Color.black }
+        }
+        .configurationDisplayName("مُزن")
+        .description("الحرارة الآن والمطر في الساعتين القادمتين، وعلى شاشة القفل حلقة المطر للساعة القادمة.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+    }
+}
+
+@main
+struct MuznWidgets: WidgetBundle {
+    var body: some Widget {
+        MuznWidget()
+        RainActivityWidget()
+        WxAlertActivityWidget()
+    }
+}
