@@ -44,7 +44,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -270,6 +272,7 @@ private enum class Layer(val label: String, val mode: String, val forecast: Bool
 @Composable
 fun MapScreen(dark: Boolean) {
     val ctx = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     var layer by remember { mutableStateOf(Layer.WIND) }
     var model by remember { mutableStateOf(MapModel.BEST) }
     var grid by remember { mutableStateOf<WeatherGrid?>(null) }
@@ -524,7 +527,7 @@ fun MapScreen(dark: Boolean) {
             val g = grid; val f = frames
             if (layer.forecast && g != null && g.times.size > 1) {
                 val n = min(72, g.times.size - 1)
-                Ltr { Slider(hour.coerceAtMost(n).toFloat(), { hour = it.toInt(); playing = false; reading = null }, valueRange = 0f..n.toFloat(), steps = max(0, n - 1),
+                Ltr { Slider(hour.coerceAtMost(n).toFloat(), { val nxt = it.toInt(); if (nxt != hour) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); hour = nxt; playing = false; reading = null }, valueRange = 0f..n.toFloat(), steps = max(0, n - 1),
                     colors = SliderDefaults.colors(thumbColor = T.accent, activeTrackColor = T.accent)) }
             } else if (!layer.forecast && f != null && f.frames.size > 1) {
                 Ltr { Slider(index.toFloat(), { index = it.toInt(); playing = false }, valueRange = 0f..(f.frames.size - 1).toFloat(), steps = max(0, f.frames.size - 2),

@@ -892,4 +892,40 @@ object MuznCore {
         code in listOf(2, 3, 45, 48) -> "cloud"
         else -> "clear"
     }
+
+    // Muzn 2.1: model consensus sentence, wadis crossed by a route, dawn dew
+
+    /** One sentence on how far the models agree about rain in 24 hours and the spread of their highs. */
+    fun consensusSummary(wetCount: Int, totalModels: Int, maxRainMm: Double, tempSpread: Double): String {
+        if (totalModels <= 0) return "جاري تحليل مخرجات النماذج..."
+        val pct = (wetCount.toDouble() / totalModels * 100).roundToInt()
+        val rain = when {
+            wetCount == 0 -> "تتفق جميع النماذج ($totalModels) على عدم هطول أمطار خلال ٢٤ ساعة"
+            pct >= 75 -> "توافق مرتفع: $wetCount من $totalModels نماذج تتوقع مطراً يصل إلى ${String.format(java.util.Locale.US, "%.1f", maxRainMm)} مم"
+            pct >= 40 -> "تباين بين النماذج: $wetCount من $totalModels تتوقع مطراً"
+            else -> "فرص مطر محدودة: $wetCount من $totalModels فقط تتوقع هطولاً خفيفاً"
+        }
+        return rain + if (tempSpread >= 4) "، مع فرق ${tempSpread.roundToInt()}° بين توقعاتها للعظمى." else "، وتوقعاتها للحرارة متقاربة."
+    }
+
+    data class WadiCrossing(val name: String, val km: Double, val lat: Double, val lon: Double)
+
+    /** Wadis that a route passes within [bufferKm] of, once each, at the closest point, ordered along the route. */
+    fun routeWadiCrossings(route: List<Pair<Double, Double>>, wadis: List<Pair<String, List<Pair<Double, Double>>>>, bufferKm: Double = 1.0): List<WadiCrossing> {
+        if (route.size < 2) return emptyList()
+        val cum = DoubleArray(route.size)
+        for (i in 1 until route.size) cum[i] = cum[i - 1] + distanceKm(route[i - 1].first, route[i - 1].second, route[i].first, route[i].second)
+        val best = HashMap<String, Pair<Double, WadiCrossing>>()
+        for ((name, pts) in wadis) for (i in route.indices) for (p in pts) {
+            val d = distanceKm(route[i].first, route[i].second, p.first, p.second)
+            if (d <= bufferKm && d < (best[name]?.first ?: Double.MAX_VALUE)) best[name] = d to WadiCrossing(name, cum[i], route[i].first, route[i].second)
+        }
+        return best.values.map { it.second }.sortedBy { it.km }
+    }
+
+    /** Dew on tents and gear by dawn, from the night's lowest temperature and the dew point. */
+    fun dewAlert(minTemp: Double, dewPoint: Double): String {
+        val spread = minTemp - dewPoint
+        return if (spread <= 2) "ندى غزير متوقع قبيل الفجر على الخيام والأغراض." else if (spread <= 4) "ندى خفيف محتمل قبيل الفجر." else "ليلة جافة، لا ندى متوقع."
+    }
 }

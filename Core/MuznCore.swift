@@ -1094,4 +1094,50 @@ extension MuznCore {
         if [2, 3, 45, 48].contains(code) { return "cloud" }
         return "clear"
     }
+
+    // MARK: Muzn 2.1: model consensus sentence, wadis crossed by a route, dawn dew
+
+    /// One sentence on how far the models agree about rain in 24 hours and the spread of their highs.
+    static func consensusSummary(wetCount: Int, totalModels: Int, maxRainMm: Double, tempSpread: Double) -> String {
+        guard totalModels > 0 else { return "جاري تحليل مخرجات النماذج..." }
+        let pct = Int((Double(wetCount) / Double(totalModels) * 100).rounded())
+        let rain: String
+        if wetCount == 0 { rain = "تتفق جميع النماذج (\(totalModels)) على عدم هطول أمطار خلال ٢٤ ساعة" }
+        else if pct >= 75 { rain = "توافق مرتفع: \(wetCount) من \(totalModels) نماذج تتوقع مطراً يصل إلى \(String(format: "%.1f", maxRainMm)) مم" }
+        else if pct >= 40 { rain = "تباين بين النماذج: \(wetCount) من \(totalModels) تتوقع مطراً" }
+        else { rain = "فرص مطر محدودة: \(wetCount) من \(totalModels) فقط تتوقع هطولاً خفيفاً" }
+        return rain + (tempSpread >= 4 ? "، مع فرق \(Int(tempSpread.rounded()))° بين توقعاتها للعظمى." : "، وتوقعاتها للحرارة متقاربة.")
+    }
+
+    struct WadiCrossing: Equatable {
+        var name: String
+        var km: Double
+        var lat: Double
+        var lon: Double
+    }
+
+    /// Wadis that a route passes within `bufferKm` of, once each, at the closest point, ordered along the route.
+    static func routeWadiCrossings(route: [(lat: Double, lon: Double)], wadis: [(name: String, pts: [(Double, Double)])], bufferKm: Double = 1) -> [WadiCrossing] {
+        guard route.count >= 2 else { return [] }
+        var cum = [0.0]
+        for i in 1..<route.count { cum.append(cum[i - 1] + distanceKm(route[i - 1].lat, route[i - 1].lon, route[i].lat, route[i].lon)) }
+        var best: [String: (d: Double, c: WadiCrossing)] = [:]
+        for w in wadis {
+            for (i, r) in route.enumerated() {
+                for p in w.pts {
+                    let d = distanceKm(r.lat, r.lon, p.0, p.1)
+                    if d <= bufferKm, d < (best[w.name]?.d ?? .infinity) { best[w.name] = (d, WadiCrossing(name: w.name, km: cum[i], lat: r.lat, lon: r.lon)) }
+                }
+            }
+        }
+        return best.values.map { $0.c }.sorted { $0.km < $1.km }
+    }
+
+    /// Dew on tents and gear by dawn, from the night's lowest temperature and the dew point.
+    static func dewAlert(minTemp: Double, dewPoint: Double) -> String {
+        let spread = minTemp - dewPoint
+        if spread <= 2 { return "ندى غزير متوقع قبيل الفجر على الخيام والأغراض." }
+        if spread <= 4 { return "ندى خفيف محتمل قبيل الفجر." }
+        return "ليلة جافة، لا ندى متوقع."
+    }
 }

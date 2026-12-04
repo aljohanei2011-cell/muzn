@@ -170,4 +170,14 @@ class MuznCoreTest {
         assertEquals("snow", M.skyScene(73, 1.0, false)); assertEquals("dust", M.skyScene(1, 0.0, true))
         assertEquals("cloud", M.skyScene(3, 0.0, false)); assertEquals("clear", M.skyScene(0, 0.0, false))
     }
+
+    @Test fun muzn21() {
+        assertEquals("تتفق جميع النماذج (12) على عدم هطول أمطار خلال ٢٤ ساعة، وتوقعاتها للحرارة متقاربة.", M.consensusSummary(0, 12, 0.0, 2.0))
+        assertEquals("توافق مرتفع: 9 من 12 نماذج تتوقع مطراً يصل إلى 4.0 مم، مع فرق 5° بين توقعاتها للعظمى.", M.consensusSummary(9, 12, 4.04, 5.0))
+        val road = listOf(24.0 to 46.0, 24.0 to 46.1, 24.0 to 46.2)
+        val xs = M.routeWadiCrossings(road, listOf("وادي حنيفة" to listOf(24.005 to 46.1, 24.2 to 46.1), "وادي بعيد" to listOf(25.0 to 47.0), "وادي نمار" to listOf(24.001 to 46.0)))
+        assertEquals(listOf("وادي نمار", "وادي حنيفة"), xs.map { it.name }); assertEquals(M.distanceKm(24.0, 46.0, 24.0, 46.1), xs[1].km, 1e-9)
+        assertTrue(M.routeWadiCrossings(listOf(24.0 to 46.0), listOf("x" to listOf(24.0 to 46.0))).isEmpty())
+        assertTrue(M.dewAlert(10.0, 9.0).startsWith("ندى غزير")); assertEquals("ليلة جافة، لا ندى متوقع.", M.dewAlert(10.0, 0.0))
+    }
 }
