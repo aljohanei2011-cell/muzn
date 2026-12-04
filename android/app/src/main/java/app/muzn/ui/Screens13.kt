@@ -55,6 +55,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import app.muzn.data.WadiRisk
+import app.muzn.data.Api12
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -308,6 +311,7 @@ fun RoadScreen(onClose: () -> Unit) {
     var route by remember { mutableStateOf<RouteLine?>(null) }
     var points by remember { mutableStateOf<List<RoadPoint>>(emptyList()) }
     var tripStart by remember { mutableLongStateOf(0L) }
+    var crossings by remember { mutableStateOf<List<WadiRisk>>(emptyList()) }
     val from = origin ?: Store.selected
 
     LaunchedEffect(query) {
@@ -350,11 +354,12 @@ fun RoadScreen(onClose: () -> Unit) {
                     .clickable(enabled = dest != null && !loading, role = Role.Button) {
                         val dd = dest ?: return@clickable
                         val start = startDate(startChoice)
-                        loading = true; failed = false; points = emptyList(); route = null; tripStart = start
+                        loading = true; failed = false; points = emptyList(); route = null; tripStart = start; crossings = emptyList()
                         scope.launch {
                             val r = Api13.route(from, dd)
                             val pts = if (r != null) Api13.roadWeather(r, start) else null
                             route = r; points = pts ?: emptyList(); failed = pts == null; loading = false
+                            if (r != null) crossings = Api12.routeWadis(ctx, r.line)
                         }
                     }.padding(vertical = 12.dp), maxLines = 1)
         }
@@ -367,6 +372,7 @@ fun RoadScreen(onClose: () -> Unit) {
                     route?.let { Txt("${it.km.roundToInt()} كم · نحو ${durationText(it.seconds)}", 12, T.heroText2) }
                     Txt(summary, 16, Color.White, FontWeight.SemiBold)
                 }
+                if (crossings.isNotEmpty()) RouteWadisCard(crossings)
                 val line = route?.line ?: emptyList()
                 val overlay = remember { RoadOverlay() }
                 AndroidView({ context ->
@@ -487,5 +493,25 @@ fun AppointmentsScreen(onClose: () -> Unit, askNotify: ((Boolean) -> Unit) -> Un
             }
         }
         Txt("ينبّهك التطبيق في الخلفية إذا ساء الطقس على موعدك أو تحسّن.", 11, T.text2, modifier = Modifier.padding(bottom = 30.dp))
+    }
+}
+
+
+/** Muzn 2.1: wadis the route crosses, with the ones expected to flow. */
+@Composable
+private fun RouteWadisCard(crossings: List<WadiRisk>) = Card {
+    val risky = crossings.filter { it.level > 0 }
+    val names = listOf("لا جريان متوقع", "جريان محتمل", "جريان متوقع", "سيول خطرة")
+    CardTitle("الأودية على المسار", "${crossings.size} وادٍ")
+    if (risky.isEmpty()) Txt("يعبر المسار ${crossings.size} من الأودية، ولا جريان متوقع فيها خلال ٢٤ ساعة.", 13, T.text2)
+    else {
+        risky.forEach { w ->
+            Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(warnColor(w.level)))
+                Txt(w.name, 13, weight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(start = 10.dp), maxLines = 1)
+                Txt("الكيلو ${w.km.roundToInt()} · ${names[w.level.coerceIn(0, 3)]}", 12, T.text2)
+            }
+        }
+        Txt("لا تعبر الأودية أثناء الجريان، وابحث عن طريق بديل.", 11, T.text2)
     }
 }

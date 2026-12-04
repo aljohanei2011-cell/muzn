@@ -3,6 +3,7 @@ package app.muzn.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -142,9 +143,20 @@ private fun Hero(f: Forecast, onTab: (Int) -> Unit, onModels: () -> Unit) {
         2 -> f.futureDays.take(10).map { it.tMax } to 0
         else -> f.hours.filter { Time.sameDay(it.time, System.currentTimeMillis()) }.let { hs -> hs.map { it.temp } to hs.indexOfFirst { it.time > System.currentTimeMillis() - 1_800_000 }.takeIf { it >= 0 } }
     }
+    val hasWarn = Store.extra.warnings.isNotEmpty()
+    val heroBg = T.heroBackground(c.precip, dusty, hasWarn)
     val scene = MuznCore.skyScene(c.code, c.precip, dusty)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(T.hero).sky(scene, c.isDay, Store.settings.animatedSky).padding(18.dp),
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(heroBg)
+        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(26.dp))
+        .sky(scene, c.isDay, Store.settings.animatedSky).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (hasWarn || c.precip > 0.1 || dusty) {
+            Row(Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(if (hasWarn) T.red else if (c.precip > 0.1) T.cyan else T.amber))
+                Txt(if (hasWarn) "تنبيه جوي نشط" else if (c.precip > 0.1) "هطول الآن" else "أجواء مغبّرة", 11, Color.White, FontWeight.SemiBold)
+            }
+        }
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Txt("الآن · " + Fmt.condition(c.code), 12, T.heroText2)

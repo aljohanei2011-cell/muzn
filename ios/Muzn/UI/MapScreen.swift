@@ -255,11 +255,19 @@ struct MapScreen: View {
 
     @ViewBuilder private var slider: some View {
         if layer.isForecast, let g = grid, g.times.count > 1 {
-            Slider(value: Binding(get: { Double(hour) }, set: { hour = Int($0.rounded()); playing = false; reading = nil }),
+            Slider(value: Binding(get: { Double(hour) }, set: {
+                let next = Int($0.rounded())
+                if next != hour { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+                hour = next; playing = false; reading = nil
+            }),
                    in: 0...Double(min(72, g.times.count - 1)), step: 1)
                 .tint(Theme.accent).environment(\.layoutDirection, .leftToRight)
         } else if let f = frames, f.frames.count > 1 {
-            Slider(value: Binding(get: { Double(index) }, set: { index = Int($0.rounded()); playing = false }),
+            Slider(value: Binding(get: { Double(index) }, set: {
+                let next = Int($0.rounded())
+                if next != index { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+                index = next; playing = false
+            }),
                    in: 0...Double(f.frames.count - 1), step: 1)
                 .tint(Theme.accent).environment(\.layoutDirection, .leftToRight)
         }

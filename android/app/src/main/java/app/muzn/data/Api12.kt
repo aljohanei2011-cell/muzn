@@ -215,6 +215,37 @@ object Api12 {
             .sortedWith(compareByDescending<WadiRisk> { it.level }.thenBy { it.km })
     }.getOrDefault(emptyList())
 
+    /** Muzn 2.1: wadis a route crosses (km = distance along the route), each scored by forecast rain at the crossing. */
+    suspend fun routeWadis(ctx: Context, line: List<Pair<Double, Double>>): List<WadiRisk> = runCatching {
+        val xs = withContext(Dispatchers.Default) {
+            loadWadis(ctx)
+            if (line.size < 2) return@withContext emptyList()
+            // About one point per km keeps the search light on long trips.
+            val route = mutableListOf(line.first())
+            for (p in line.drop(1)) if (MuznCore.distanceKm(route.last().first, route.last().second, p.first, p.second) >= 1.0) route += p
+            if (route.last() != line.last()) route += line.last()
+            val pad = 0.03
+            val laMin = route.minOf { it.first } - pad; val laMax = route.maxOf { it.first } + pad
+            val loMin = route.minOf { it.second } - pad; val loMax = route.maxOf { it.second } + pad
+            val cand = HashMap<String, MutableList<Pair<Double, Double>>>()
+            for (w in wadiWays) {
+                val name = wadiNames.getOrNull(w.name)?.takeIf { it.isNotBlank() } ?: continue
+                for (i in w.lat.indices) if (w.lat[i] in laMin..laMax && w.lon[i] in loMin..loMax) cand.getOrPut(name) { mutableListOf() } += w.lat[i] to w.lon[i]
+            }
+            MuznCore.routeWadiCrossings(route, cand.map { it.key to it.value }, 1.0).take(12)
+        }
+        if (xs.isEmpty()) return@runCatching emptyList()
+        val raw = Api.text(Api.url("https://api.open-meteo.com/v1/forecast", mapOf(
+            "latitude" to xs.joinToString(",") { String.format(Locale.US, "%.3f", it.lat) },
+            "longitude" to xs.joinToString(",") { String.format(Locale.US, "%.3f", it.lon) },
+            "hourly" to "precipitation", "forecast_hours" to "24", "timezone" to "GMT", "timeformat" to "unixtime")))
+        val list = if (raw.trimStart().startsWith("[")) JSONArray(raw).objects() else listOf(JSONObject(raw))
+        xs.mapIndexed { i, x ->
+            val r = list.getOrNull(i)?.optJSONObject("hourly")?.nums("precipitation")?.filterNotNull()?.sum() ?: 0.0
+            WadiRisk(x.name, x.km, r, MuznCore.wadiLevel(r))
+        }
+    }.getOrDefault(emptyList())
+
     /** UTCI for an hour (needs radiation). */
     fun utci(h: Hour, lat: Double, lon: Double): Double? {
         val sw = h.sw ?: return null

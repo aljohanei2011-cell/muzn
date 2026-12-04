@@ -106,6 +106,9 @@ fun ActivitiesCard(f: Forecast, e: Extras) {
                 Txt(Muzn20.levelNames[a.level], 13, levelColor(3 - a.level), FontWeight.SemiBold)
             }
         }
+        f.futureHours.take(18).filter { !it.isDay }.minOfOrNull { it.temp }?.let { dawn ->
+            Txt("⛺ صغرى الفجر ${Fmt.t(dawn)} · " + app.muzn.core.MuznCore.dewAlert(dawn, c.dew), 12, T.text, FontWeight.Medium)
+        }
         Txt("الإجهاد الحراري (WBGT) تقدير في الظل من الحرارة والرطوبة، وهو أدق من «المحسوسة» للرياضة والعمل في الخارج.", 11, T.text2)
     }
 }

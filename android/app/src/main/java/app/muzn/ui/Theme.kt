@@ -38,7 +38,26 @@ object T {
     val orange @Composable get() = if (d) Color(0xFFF5B53D) else Color(0xFFB45309)
     val red = Color(0xFFE5484D)
     val empty @Composable get() = if (d) Color(0xFF2E3340) else Color(0xFFE3E5EC)
+
+    // Tactical & Context-Aware Palette (Muzn 2.1 Visual Upgrade)
+    val heroClear = Color(0xFF0F172A)
+    val heroRain = Color(0xFF0B253A)
+    val heroDust = Color(0xFF2D1E12)
+    val heroAlert = Color(0xFF2B1114)
+
+    val wadiSafe @Composable get() = if (d) Color(0xFF4ADE80) else Color(0xFF15803D)
+    val wadiWatch @Composable get() = if (d) Color(0xFFFBBF24) else Color(0xFFD97706)
+    val wadiFlow @Composable get() = if (d) Color(0xFFFB923C) else Color(0xFFEA580C)
+    val wadiFlood = Color(0xFFEF4444)
+
+    fun heroBackground(precip: Double, dusty: Boolean, hasWarning: Boolean): Color = when {
+        hasWarning -> heroAlert
+        precip > 0.1 -> heroRain
+        dusty -> heroDust
+        else -> heroClear
+    }
 }
+
 
 /** Line icons from SVG path data (24-unit box), so no icon library is needed. */
 object Ico {

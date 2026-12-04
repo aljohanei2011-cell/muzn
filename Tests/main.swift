@@ -179,3 +179,14 @@ check(P.garden(rain48: 6, et0: 6, soil: nil).hasPrefix("لا تسقِ") && P.gar
       && P.garden(rain48: 0, et0: 6.2, soil: 0.1) == "اسقِ اليوم، التبخر عالٍ (6.2 مم)", "Garden")
 check(abs(P.solarKWh([0, 500, 1000, 500, -5], kWp: 5) - 8) < 1e-9, "Solar")
 print("Muzn 2.0 tests passed")
+
+// Muzn 2.1
+check(M.consensusSummary(wetCount: 0, totalModels: 12, maxRainMm: 0, tempSpread: 2) == "تتفق جميع النماذج (12) على عدم هطول أمطار خلال ٢٤ ساعة، وتوقعاتها للحرارة متقاربة.", "Consensus dry")
+check(M.consensusSummary(wetCount: 9, totalModels: 12, maxRainMm: 4.04, tempSpread: 5) == "توافق مرتفع: 9 من 12 نماذج تتوقع مطراً يصل إلى 4.0 مم، مع فرق 5° بين توقعاتها للعظمى.", "Consensus wet")
+check(M.consensusSummary(wetCount: 2, totalModels: 12, maxRainMm: 1, tempSpread: 1).hasPrefix("فرص مطر محدودة: 2 من 12"), "Consensus few")
+let road: [(lat: Double, lon: Double)] = [(24.0, 46.0), (24.0, 46.1), (24.0, 46.2)]
+let xs = M.routeWadiCrossings(route: road, wadis: [("وادي حنيفة", [(24.005, 46.1), (24.2, 46.1)]), ("وادي بعيد", [(25, 47)]), ("وادي نمار", [(24.001, 46.0)])])
+check(xs.map(\.name) == ["وادي نمار", "وادي حنيفة"] && abs(xs[1].km - M.distanceKm(24, 46, 24, 46.1)) < 1e-9, "Route wadis \(xs)")
+check(M.routeWadiCrossings(route: [(24, 46)], wadis: [("x", [(24, 46)])]).isEmpty, "Route needs two points")
+check(M.dewAlert(minTemp: 10, dewPoint: 9).hasPrefix("ندى غزير") && M.dewAlert(minTemp: 10, dewPoint: 7).hasPrefix("ندى خفيف") && M.dewAlert(minTemp: 10, dewPoint: 0) == "ليلة جافة، لا ندى متوقع.", "Dew")
+print("Muzn 2.1 tests passed")

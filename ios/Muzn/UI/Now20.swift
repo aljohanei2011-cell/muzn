@@ -84,6 +84,15 @@ struct ActivitiesCard: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(a.name): \(Muzn20.levelNames[a.level])، \(a.reason)")
                 }
+                let night = f.hours.filter { $0.time >= Date() }.prefix(18).filter { !$0.isDay }
+                if let dawn = night.map(\.temp).min() {
+                    HStack(spacing: 8) {
+                        Image(systemName: "tent").font(.system(size: 13)).foregroundStyle(Theme.cyan)
+                        Text("صغرى الفجر \(Fmt.t(dawn)) · " + MuznCore.dewAlert(minTemp: dawn, dewPoint: f.current.dew))
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.text)
+                    }
+                    .padding(.vertical, 2)
+                }
                 Text("الإجهاد الحراري (WBGT) تقدير في الظل من الحرارة والرطوبة، وهو أدق من «المحسوسة» للرياضة والعمل في الخارج.")
                     .font(.system(size: 11)).foregroundStyle(Theme.text2)
             }

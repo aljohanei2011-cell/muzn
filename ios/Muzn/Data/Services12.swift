@@ -224,4 +224,36 @@ enum Services12 {
         }
         .sorted { $0.level != $1.level ? $0.level > $1.level : $0.km < $1.km }
     }
+
+    /// Muzn 2.1: wadis a route crosses (km = distance along the route), each scored by forecast rain at the crossing.
+    static func routeWadis(_ line: [(lat: Double, lon: Double)]) async -> [WadiRisk] {
+        let xs: [MuznCore.WadiCrossing] = await Task.detached(priority: .utility) {
+            loadWadis()
+            guard line.count >= 2, let first = line.first, let last = line.last else { return [] }
+            // About one point per km keeps the search light on long trips.
+            var route = [first]
+            for p in line.dropFirst() where MuznCore.distanceKm(route[route.count - 1].lat, route[route.count - 1].lon, p.lat, p.lon) >= 1 { route.append(p) }
+            if route[route.count - 1] != last { route.append(last) }
+            let pad = 0.03
+            let la = (route.map(\.lat).min()! - pad)...(route.map(\.lat).max()! + pad)
+            let lo = (route.map(\.lon).min()! - pad)...(route.map(\.lon).max()! + pad)
+            var cand: [String: [(Double, Double)]] = [:]
+            for w in wadiWays {
+                guard let name = wadiNames[safe: w.name], !name.isEmpty else { continue }
+                for p in w.pts where la.contains(p.0) && lo.contains(p.1) { cand[name, default: []].append(p) }
+            }
+            return Array(MuznCore.routeWadiCrossings(route: route, wadis: cand.map { (name: $0.key, pts: $0.value) }, bufferKm: 1).prefix(12))
+        }.value
+        guard !xs.isEmpty else { return [] }
+        let q = ["latitude": xs.map { String(format: "%.3f", $0.lat) }.joined(separator: ","),
+                 "longitude": xs.map { String(format: "%.3f", $0.lon) }.joined(separator: ","),
+                 "hourly": "precipitation", "forecast_hours": "24", "timezone": "GMT", "timeformat": "unixtime"]
+        guard let d = try? await API.get(API.url("https://api.open-meteo.com/v1/forecast", q)) else { return [] }
+        let root = try? JSONSerialization.jsonObject(with: d)
+        let list: [[String: Any]] = (root as? [[String: Any]]) ?? ((root as? [String: Any]).map { [$0] } ?? [])
+        return xs.enumerated().map { i, x in
+            let r = i < list.count ? API.nums((list[i]["hourly"] as? [String: Any])?["precipitation"]).compactMap { $0 }.reduce(0, +) : 0
+            return WadiRisk(name: x.name, km: x.km, rain24: r, level: MuznCore.wadiLevel(rain24: r))
+        }
+    }
 }

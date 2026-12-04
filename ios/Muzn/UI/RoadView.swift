@@ -17,6 +17,7 @@ struct RoadView: View {
     @State private var tripStart = Date()
     @State private var searchTask: Task<Void, Never>?
     @State private var tracking = false
+    @State private var crossings: [WadiRisk] = []
 
     private var from: Place { origin ?? store.selected }
 
@@ -120,7 +121,7 @@ struct RoadView: View {
     private func go() {
         guard let d = dest else { return }
         let o = from, start = startDate
-        loading = true; failed = false; points = []; route = nil; tripStart = start; tracking = false
+        loading = true; failed = false; points = []; route = nil; tripStart = start; tracking = false; crossings = []
         Task { @MainActor in
             let r = await Services13.route(from: o, to: d)
             var pts: [RoadPoint]? = nil
@@ -129,7 +130,34 @@ struct RoadView: View {
             points = pts ?? []
             failed = pts == nil
             loading = false
+            if let r { crossings = await Services12.routeWadis(r.line) }
         }
+    }
+
+    // MARK: Wadis on the route (2.1)
+
+    private var wadiCard: some View {
+        let risky = crossings.filter { $0.level > 0 }
+        let colors = [Theme.empty, Theme.fixed(0xE8B500), Theme.fixed(0xF08A1F), Theme.red]
+        let names = ["لا جريان متوقع", "جريان محتمل", "جريان متوقع", "سيول خطرة"]
+        return VStack(alignment: .leading, spacing: 8) {
+            CardTitle(title: "الأودية على المسار", trailing: "\(crossings.count) وادٍ")
+            if risky.isEmpty {
+                Text("يعبر المسار \(crossings.count) من الأودية، ولا جريان متوقع فيها خلال ٢٤ ساعة.").font(.system(size: 13)).foregroundStyle(Theme.text2)
+            } else {
+                ForEach(risky, id: \.self) { w in
+                    HStack(spacing: 10) {
+                        Circle().fill(colors[min(3, w.level)]).frame(width: 10, height: 10)
+                        Text(w.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
+                        Spacer()
+                        Text("الكيلو \(Int(w.km.rounded())) · \(names[min(3, w.level)])").font(.system(size: 12)).foregroundStyle(Theme.text2)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                Text("لا تعبر الأودية أثناء الجريان، وابحث عن طريق بديل.").font(.system(size: 11)).foregroundStyle(Theme.text2)
+            }
+        }
+        .card(border: risky.contains { $0.level >= 2 } ? Theme.red.opacity(0.6) : nil)
     }
 
     // MARK: Result
@@ -146,6 +174,7 @@ struct RoadView: View {
             }
             .padding(18).frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.hero, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            if !crossings.isEmpty { wadiCard }
             map
             if tripStart.timeIntervalSinceNow < 30 * 60, let d = dest {
                 Button { WxLive.startTrip(to: d.name, points: points); tracking = true } label: {
