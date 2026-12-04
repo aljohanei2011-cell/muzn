@@ -183,3 +183,59 @@ struct StatCell: View {
         .background(Theme.card2, in: RoundedRectangle(cornerRadius: 12))
     }
 }
+
+
+/// Advanced Camp & Stargazing Night Planner + Allergy Advisory + Rain Memory Log (Muzn 2.3)
+struct CampAndHealthCard: View {
+    @EnvironmentObject var store: Store
+    @ObservedObject private var logStore = FieldAndLogStore.shared
+    let f: Forecast
+
+    var body: some View {
+        let dustLvl = store.extra.dust(at: Date())
+        let pm10Est = Double(dustLvl) * 85.0
+        let pm25Est = Double(dustLvl) * 28.0
+        let allergy = MuznCore.allergyAdvisory(pm25: pm25Est, pm10: pm10Est, dustLevel: dustLvl)
+        let nightHours = f.futureHours.prefix(18).filter { !$0.isDay }
+        let dawnMin = nightHours.map(\.temp).min() ?? f.current.temp
+        let nightWindDir = nightHours.first.map { Fmt.dir($0.windDir) } ?? Fmt.dir(f.current.windDir)
+        let dewNote = MuznCore.dewCondensationAlert(minTemp: dawnMin, dewPoint: f.current.dew)
+
+        VStack(alignment: .leading, spacing: 12) {
+            CardTitle(title: "مرصد البر والصحة", trailing: "تحديث حي")
+            
+            // Camp Night Section
+            HStack(spacing: 8) {
+                StatCell(k: "صغرى الفجر", v: Fmt.t(dawnMin), sub: "المخيم")
+                StatCell(k: "رياح الليل", v: nightWindDir, sub: "اتجاه الرواق")
+                StatCell(k: "أيام ممطرة", v: "\(max(1, logStore.rainyDaysCount))", sub: String(format: "%.0f مم مسجلة", logStore.totalLoggedMm))
+            }
+            Text(dewNote)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Theme.cyan)
+
+            Divider().overlay(Theme.card2)
+
+            // Allergy & Ventilation Advisory
+            HStack(spacing: 10) {
+                Circle()
+                    .fill([Theme.green, Theme.amber, Theme.orange, Theme.red][allergy.level])
+                    .frame(width: 10, height: 10)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(allergy.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                    Text(allergy.advice)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.text2)
+                }
+            }
+        }
+        .card()
+        .onAppear {
+            if let past24 = store.extra.pastDay, past24 >= 0.5 {
+                logStore.recordRain(placeId: store.selected.id, placeName: store.selected.name, mm: past24)
+            }
+        }
+    }
+}

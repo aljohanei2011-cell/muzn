@@ -892,4 +892,61 @@ object MuznCore {
         code in listOf(2, 3, 45, 48) -> "cloud"
         else -> "clear"
     }
+
+    // Muzn 2.2: AI Model Consensus Summary
+    fun consensusSummary(wetCount: Int, totalModels: Int, maxRainMm: Double, tempSpread: Double): String {
+        if (totalModels <= 0) return "جاري تحليل مخرجات النماذج..."
+        val pct = ((wetCount.toDouble() / totalModels) * 100).roundToInt()
+        val rainText = when {
+            wetCount == 0 -> "تتفق جميع النماذج ($totalModels/$totalModels) على استقرار الأجواء وانعدام فرص الهطول خلال ٢٤ ساعة"
+            pct >= 75 -> "توافق مرتفع ($wetCount من $totalModels نماذج) على هطول أمطار تصل ذروتها إلى ${String.format(java.util.Locale.US, "%.1f", maxRainMm)} مم"
+            pct >= 40 -> "تباين متوسط بين النماذج؛ يتوقع $wetCount من أصل $totalModels نماذج فرصاً لهطول الأمطار"
+            else -> "فرص أمطار محدودة؛ ترجح أغلبية النماذج الاستقرار بينما يشير $wetCount نموذج فقط لهطول خفيف"
+        }
+        val tempNote = if (tempSpread >= 4.0) "، مع تباين ملحوظ في درجات الحرارة العظمى (${tempSpread.roundToInt()}°)." else "، وتقارب كبير في توقعات الحرارة."
+        return rainText + tempNote
+    }
+
+    // Muzn 2.3: Smart Wadi-Road Integration, Allergy Advisory & Camp Night
+    data class WadiCrossing(val wadiName: String, val kmAlongRoute: Double, val distanceToWadiKm: Double)
+
+    fun routeWadiCrossings(route: List<Pair<Double, Double>>, wadis: List<Pair<String, List<Pair<Double, Double>>>>, bufferKm: Double = 3.0): List<WadiCrossing> {
+        if (route.size < 2) return emptyList()
+        val cum = DoubleArray(route.size)
+        for (i in 1 until route.size) {
+            cum[i] = cum[i - 1] + distanceKm(route[i - 1].first, route[i - 1].second, route[i].first, route[i].second)
+        }
+        val found = HashMap<String, WadiCrossing>()
+        for ((name, pts) in wadis) {
+            for (idx in route.indices) {
+                val rPt = route[idx]
+                for (wPt in pts) {
+                    val d = distanceKm(rPt.first, rPt.second, wPt.first, wPt.second)
+                    if (d <= bufferKm) {
+                        val existing = found[name]
+                        if (existing == null || d < existing.distanceToWadiKm) {
+                            found[name] = WadiCrossing(name, cum[idx], d)
+                        }
+                    }
+                }
+            }
+        }
+        return found.values.sortedBy { it.kmAlongRoute }
+    }
+
+    fun allergyAdvisory(pm25: Double, pm10: Double, dustLevel: Int): Triple<Int, String, String> = when {
+        dustLevel >= 3 || pm10 >= 250 || pm25 >= 75 -> Triple(3, "خطر مرتفع لمرضى الربو والحساسية", "أغلق النوافذ تماماً، وتجنب الخروج دون كمامة طبية (N95).")
+        dustLevel == 2 || pm10 >= 120 || pm25 >= 40 -> Triple(2, "تنبيه حساسية وغبار عالق", "قلّل الأنشطة البدنية في الخارج، واحتفظ ببخاخ الربو.")
+        dustLevel == 1 || pm10 >= 60 || pm25 >= 20 -> Triple(1, "جودة هواء متوسطة", "مقبول عموماً، قد يتأثر أصحاب الحساسية الشديدة.")
+        else -> Triple(0, "هواء نقي ومناسب للتهوية", "جودة الهواء ممتازة لفتح النوافذ وممارسة الرياضة.")
+    }
+
+    fun dewCondensationAlert(minTemp: Double, dewPoint: Double): String {
+        val spread = minTemp - dewPoint
+        return when {
+            spread <= 2.0 -> "تنبيه ندى الفجر: رطوبة عالية تتكثف على الخيام والأغراض صباحاً."
+            spread <= 4.0 -> "ندى خفيف محتمل قبيل الفجر."
+            else -> "أجواء جافة ليلاً، لا تكثف للندى."
+        }
+    }
 }

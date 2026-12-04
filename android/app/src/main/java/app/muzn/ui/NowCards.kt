@@ -29,7 +29,7 @@ object NowCards {
         "warnings" to "الإنذارات الرسمية", "hero" to "البطاقة الرئيسية", "summary" to "اليوم في جملة", "prayer" to "مواقيت الصلاة",
         "storm" to "عاصفة تتجه نحوك",
         "lightning" to "البرق القريب", "rain" to "تتبّع المطر", "tools" to "طقس الطريق وموعدي", "hourly" to "الساعات", "tiles" to "التفاصيل",
-        "wadis" to "الأودية", "activities" to "الأنشطة", "best" to "أفضل وقت للخروج", "garden" to "الحديقة", "solar" to "الطاقة الشمسية", "station" to "أقرب محطة رصد", "cyclones" to "الأعاصير",
+        "wadis" to "الأودية", "activities" to "الأنشطة", "camphealth" to "مرصد البر والصحة", "best" to "أفضل وقت للخروج", "garden" to "الحديقة", "solar" to "الطاقة الشمسية", "station" to "أقرب محطة رصد", "cyclones" to "الأعاصير",
         "sea" to "البحر", "tide" to "المد والجزر", "odds" to "الاحتمالات", "days" to "١٠ أيام", "weeks" to "الأسابيع القادمة",
         "season" to "التاريخ والموسم", "moon" to "القمر والشمس", "facts" to "دقة توقعنا والأرقام القياسية", "models" to "النماذج",
     )

@@ -110,11 +110,26 @@ fun ModelsScreen(onClose: () -> Unit) {
             IconCircle(Ico.close, "إغلاق", onClose)
         }
 
-        // Agreement
-        MuznCore.agreement(runs.map { it.rain24 })?.let { (share, wet) ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(T.hero).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Txt("ثقة التوقع: " + MuznCore.confidenceText(share), 20, Color.White, FontWeight.SemiBold)
-                Txt("${(share * runs.size).roundToInt()} من ${runs.size} نماذج ${if (wet) "تتوقع مطراً" else "لا تتوقع مطراً"} في ${place.name} خلال ٢٤ ساعة.", 13, T.heroText2)
+        // Agreement & AI Consensus Summary (Muzn 2.2)
+        MuznCore.agreement(runs.map { it.rain24 })?.let { (share, _) ->
+            val wetCount = runs.count { it.rain24 >= 0.5 }
+            val maxRain = runs.maxOfOrNull { it.rain24 } ?: 0.0
+            val temps = runs.mapNotNull { it.v("temp").take(24).filterNotNull().maxOrNull() }
+            val spread = if (temps.isNotEmpty()) temps.max() - temps.min() else 0.0
+            val summary = MuznCore.consensusSummary(wetCount, runs.size, maxRain, spread)
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(T.heroClear).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Txt("✦ خلاصة توافق النماذج", 12, T.cyan, FontWeight.SemiBold, Modifier.weight(1f))
+                    Txt("ثقة " + MuznCore.confidenceText(share), 11, Color.White, FontWeight.Bold,
+                        Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 4.dp))
+                }
+                Txt(summary, 15, Color.White, FontWeight.Medium)
+                Ltr {
+                    Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f))) {
+                        Box(Modifier.fillMaxWidth(share.toFloat().coerceIn(0.08f, 1f)).height(6.dp).clip(CircleShape)
+                            .background(if (share >= 0.75) T.green else T.amber))
+                    }
+                }
             }
         } ?: Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = T.accent) }
 
@@ -198,6 +213,56 @@ fun ModelsScreen(onClose: () -> Unit) {
                     "temp" -> "الحرارة بين ${Fmt.t(loMid)} و${Fmt.t(hiMid)} حسب الوسيط، وأكبر خلاف بين النماذج ${spread.roundToInt()}°."
                     else -> "${m.title} بين ${loMid.roundToInt()} و${hiMid.roundToInt()} ${m.unit} حسب الوسيط، وأكبر خلاف بين النماذج ${spread.roundToInt()}."
                 }, 13)
+            }
+        }
+
+
+        // Visual Heatmap Matrix (Muzn 2.2)
+        val topModels = runs.take(5)
+        if (topModels.isNotEmpty() && topModels.first().times.size >= 12) {
+            val m = ModelMetric.all[metric]
+            val firstTimes = topModels.first().times
+            val steps = (0 until minOf(24, firstTimes.size) step 3).toList()
+            Card(padding = 16.dp) {
+                CardTitle("مقارنة حرارية سريعة", "كل ٣ ساعات")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Txt("النموذج", 10, T.text2, FontWeight.SemiBold, Modifier.width(64.dp))
+                    steps.forEach { idx ->
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            Txt(Fmt.hour(firstTimes[idx]), 9, T.text2, maxLines = 1)
+                        }
+                    }
+                }
+                topModels.forEach { run ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Txt(run.name.substringBefore(" "), 11, T.text, FontWeight.Medium, Modifier.width(64.dp), maxLines = 1)
+                        steps.forEach { idx ->
+                            val v = run.v(m.key).getOrNull(idx)
+                            val bg = when {
+                                v == null -> T.card2
+                                m.key == "precip" -> when {
+                                    v < 0.1 -> T.card2
+                                    v < 1.0 -> T.rain.copy(alpha = 0.6f)
+                                    v < 4.0 -> T.accent.copy(alpha = 0.8f)
+                                    else -> T.red
+                                }
+                                m.key == "temp" -> when {
+                                    v < 15 -> Color(0xFF3B82F6).copy(alpha = 0.8f)
+                                    v < 25 -> T.green.copy(alpha = 0.8f)
+                                    v < 35 -> T.amber.copy(alpha = 0.85f)
+                                    else -> T.red.copy(alpha = 0.85f)
+                                }
+                                else -> if (v > 35) T.orange.copy(alpha = 0.8f) else if (v > 20) T.cyan.copy(alpha = 0.65f) else T.card2
+                            }
+                            Box(Modifier.weight(1f).height(24.dp).clip(RoundedCornerShape(6.dp)).background(bg), contentAlignment = Alignment.Center) {
+                                if (v != null) {
+                                    val lbl = if (m.key == "temp") "${v.roundToInt()}°" else if (v >= 0.1) String.format(Locale.US, "%.1f", v) else "·"
+                                    Txt(lbl, 9, if (v > 0.2 || m.key == "temp") Color.White else T.text2, FontWeight.SemiBold, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 

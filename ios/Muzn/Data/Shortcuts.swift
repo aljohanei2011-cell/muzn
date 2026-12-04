@@ -24,10 +24,32 @@ struct WeatherNowIntent: AppIntent {
     }
 }
 
+
+struct CampWeatherIntent: AppIntent {
+    static var title: LocalizedStringResource = "هل الجو مناسب للكشتة؟"
+    static var description = IntentDescription("تقييم حالة الطقس للكشتة والأنشطة الخارجية في مُزن.")
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let p = Store.riyadh
+        guard let f = try? await API.forecast(lat: p.lat, lon: p.lon, days: 2) else {
+            return .result(dialog: "تعذّر فحص حالة الطقس للكشتة الآن.")
+        }
+        let hs = f.futureHours.prefix(24).map {
+            Muzn20.ActHour(hour: Calendar.current.component(.hour, from: $0.time), temp: $0.temp, rh: $0.humidity, precip: $0.precip, prob: $0.prob, wind: $0.wind, gust: $0.gust, code: $0.code, dust: 0, isDay: $0.isDay)
+        }
+        let acts = Muzn20.activities(Array(hs), moonLit: 0.2)
+        if let kashta = acts.first(where: { $0.key == "kashta" }) {
+            return .result(dialog: IntentDialog(stringLiteral: "تقييم الكشتة والبر في \(p.name): \(Muzn20.levelNames[kashta.level])، \(kashta.reason)."))
+        }
+        return .result(dialog: "الأجواء مستقرة ومناسبة للخروج.")
+    }
+}
+
 struct MuznShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: WeatherNowIntent(),
                     phrases: ["الطقس في \(.applicationName)", "\(.applicationName) الطقس الآن", "Weather in \(.applicationName)"],
                     shortTitle: "الطقس الآن", systemImageName: "cloud.sun")
+        AppShortcut(intent: CampWeatherIntent(), phrases: ["هل الجو مناسب للكشتة في \(.applicationName)", "الكشتة في \(.applicationName)"], shortTitle: "تقييم الكشتة", systemImageName: "tent")
     }
 }

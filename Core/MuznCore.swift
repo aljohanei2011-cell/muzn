@@ -1094,4 +1094,79 @@ extension MuznCore {
         if [2, 3, 45, 48].contains(code) { return "cloud" }
         return "clear"
     }
+
+    // MARK: - Muzn 2.2: AI Model Consensus Summary
+    static func consensusSummary(wetCount: Int, totalModels: Int, maxRainMm: Double, tempSpread: Double) -> String {
+        guard totalModels > 0 else { return "جاري تحليل مخرجات النماذج..." }
+        let pct = Int((Double(wetCount) / Double(totalModels) * 100).rounded())
+        let rainText: String
+        if wetCount == 0 {
+            rainText = "تتفق جميع النماذج (\(totalModels)/\(totalModels)) على استقرار الأجواء وانعدام فرص الهطول خلال ٢٤ ساعة"
+        } else if pct >= 75 {
+            rainText = "توافق مرتفع (\(wetCount) من \(totalModels) نماذج) على هطول أمطار تصل ذروتها إلى \(String(format: "%.1f", maxRainMm)) مم"
+        } else if pct >= 40 {
+            rainText = "تباين متوسط بين النماذج؛ يتوقع \(wetCount) من أصل \(totalModels) نماذج فرصاً لهطول الأمطار"
+        } else {
+            rainText = "فرص أمطار محدودة؛ ترجح أغلبية النماذج الاستقرار بينما يشير \(wetCount) نموذج فقط لهطول خفيف"
+        }
+        let tempNote = tempSpread >= 4.0 ? "، مع تباين ملحوظ في درجات الحرارة العظمى (\(Int(tempSpread.rounded()))°)." : "، وتقارب كبير في توقعات الحرارة."
+        return rainText + tempNote
+    }
+
+    // MARK: - Muzn 2.3: Smart Wadi-Road Integration, Allergy Advisory, Rain Log & Camp Night
+
+    struct WadiCrossing: Equatable {
+        var wadiName: String
+        var kmAlongRoute: Double
+        var distanceToWadiKm: Double
+    }
+
+    /// Checks whether a route polyline passes within `bufferKm` of any wadi segment.
+    static func routeWadiCrossings(route: [(lat: Double, lon: Double)], wadis: [(name: String, pts: [(Double, Double)])], bufferKm: Double = 3.0) -> [WadiCrossing] {
+        guard route.count >= 2 else { return [] }
+        var cum = [0.0]
+        for i in 1..<route.count {
+            cum.append(cum[i - 1] + distanceKm(route[i - 1].lat, route[i - 1].lon, route[i].lat, route[i].lon))
+        }
+        var found: [String: WadiCrossing] = [:]
+        for w in wadis {
+            for (idx, rPt) in route.enumerated() {
+                for wPt in w.pts {
+                    let d = distanceKm(rPt.lat, rPt.lon, wPt.0, wPt.1)
+                    if d <= bufferKm {
+                        if let existing = found[w.name] {
+                            if d < existing.distanceToWadiKm {
+                                found[w.name] = WadiCrossing(wadiName: w.name, kmAlongRoute: cum[idx], distanceToWadiKm: d)
+                            }
+                        } else {
+                            found[w.name] = WadiCrossing(wadiName: w.name, kmAlongRoute: cum[idx], distanceToWadiKm: d)
+                        }
+                    }
+                }
+            }
+        }
+        return found.values.sorted { $0.kmAlongRoute < $1.kmAlongRoute }
+    }
+
+    /// Health & Allergy advisory from PM2.5, PM10 (µg/m³) and CAMS dust level (0..3).
+    static func allergyAdvisory(pm25: Double, pm10: Double, dustLevel: Int) -> (level: Int, title: String, advice: String) {
+        if dustLevel >= 3 || pm10 >= 250 || pm25 >= 75 {
+            return (3, "خطر مرتفع لمرضى الربو والحساسية", "أغلق النوافذ تماماً، وتجنب الخروج دون كمامة طبية (N95).")
+        }
+        if dustLevel == 2 || pm10 >= 120 || pm25 >= 40 {
+            return (2, "تنبيه حساسية وغبار عالق", "قلّل الأنشطة البدنية في الخارج، واحتفظ ببخاخ الربو.")
+        }
+        if dustLevel == 1 || pm10 >= 60 || pm25 >= 20 {
+            return (1, "جودة هواء متوسطة", "مقبول عموماً، قد يتأثر أصحاب الحساسية الشديدة.")
+        }
+        return (0, "هواء نقي ومناسب للتهوية", "جودة الهواء ممتازة لفتح النوافذ وممارسة الرياضة.")
+    }
+
+    /// Dew condensation risk on camping gear overnight (temp - dewPoint <= 2.5°C).
+    static func dewCondensationAlert(minTemp: Double, dewPoint: Double) -> String {
+        let spread = minTemp - dewPoint
+        if spread <= 2.0 { return "تنبيه ندى الفجر: رطوبة عالية تتكثف على الخيام والأغراض صباحاً." }
+        if spread <= 4.0 { return "ندى خفيف محتمل قبيل الفجر." }
+        return "أجواء جافة ليلاً، لا تكثف للندى."
+    }
 }

@@ -146,6 +146,21 @@ struct RoadView: View {
             }
             .padding(18).frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.hero, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            if !(store.extra.wadis ?? []).filter({ $0.level >= 2 }).isEmpty {
+                HStack(spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 20)).foregroundStyle(Theme.red)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("تنبيه تقاطع أودية نشطة مع المسار")
+                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text)
+                        Text("توجد أودية متوقع جريانها بدرجة متوسطة إلى عالية قرب مسار رحلتك. يرجى الحذر وعدم عبور مجاري السيول.")
+                            .font(.system(size: 12)).foregroundStyle(Theme.text2)
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.red.opacity(0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.red.opacity(0.5), lineWidth: 1))
+            }
             map
             if tripStart.timeIntervalSinceNow < 30 * 60, let d = dest {
                 Button { WxLive.startTrip(to: d.name, points: points); tracking = true } label: {

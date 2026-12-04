@@ -166,3 +166,41 @@ fun MoonCard(f: Forecast) = Card {
         Cell("طول النهار", app.muzn.core.WxCore.span(((t[4] - t[1]) / 60_000).toInt(), true), "")
     }
 }
+
+
+@Composable
+fun CampAndHealthCard(f: Forecast) {
+    val prefs = androidx.compose.runtime.remember { Store.sharedPrefs() }
+    androidx.compose.runtime.LaunchedEffect(Store.selected.id, Store.extra.pastDay) {
+        app.muzn.data.FieldAndLogStore.init(prefs)
+        Store.extra.pastDay?.takeIf { it >= 0.5 }?.let {
+            app.muzn.data.FieldAndLogStore.recordRain(prefs, Store.selected.id, Store.selected.name, it)
+        }
+    }
+    val dustLvl = Store.extra.dustAt(System.currentTimeMillis())
+    val allergy = app.muzn.core.MuznCore.allergyAdvisory(dustLvl * 28.0, dustLvl * 85.0, dustLvl)
+    val nightHours = f.futureHours.take(18).filter { !it.isDay }
+    val dawnMin = nightHours.minOfOrNull { it.temp } ?: f.current.temp
+    val nightWindDir = nightHours.firstOrNull()?.let { Fmt.dir(it.windDir) } ?: Fmt.dir(f.current.windDir)
+    val dewNote = app.muzn.core.MuznCore.dewCondensationAlert(dawnMin, f.current.dew)
+    val logs = app.muzn.data.FieldAndLogStore.rainLogs
+
+    Card {
+        CardTitle("مرصد البر والصحة", "تحديث حي")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Cell("صغرى الفجر", Fmt.t(dawnMin), "المخيم")
+            Cell("رياح الليل", nightWindDir, "اتجاه الرواق")
+            Cell("أيام ممطرة", "${maxOf(1, logs.size)}", String.format(java.util.Locale.US, "%.0f مم مسجلة", logs.sumOf { it.mm }))
+        }
+        Txt(dewNote, 12, T.cyan, FontWeight.Medium)
+        androidx.compose.material3.HorizontalDivider(color = T.card2)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val dotColor = listOf(T.green, T.amber, T.orange, T.red)[allergy.first.coerceIn(0, 3)]
+            Box(Modifier.size(10.dp).clip(CircleShape).background(dotColor))
+            Column(Modifier.weight(1f)) {
+                Txt(allergy.second, 13, weight = FontWeight.SemiBold)
+                Txt(allergy.third, 11, T.text2)
+            }
+        }
+    }
+}

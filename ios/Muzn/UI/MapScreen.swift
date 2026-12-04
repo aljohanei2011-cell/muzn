@@ -120,6 +120,7 @@ struct MapScreen: View {
                         roundButton(windOn ? "wind" : "wind.circle", label: windOn ? "إخفاء حركة الرياح" : "إظهار حركة الرياح", on: windOn) { windOn.toggle() }
                     }
                     roundButton("exclamationmark.triangle", label: showWarnings ? "إخفاء حدود الإنذارات" : "إظهار حدود الإنذارات", on: showWarnings) { showWarnings.toggle(); tappedWarnings = [] }
+                    roundButton("megaphone.fill", label: "بلاغ ميداني", on: showReportSheet) { showReportSheet.toggle() }
                     roundButton("location", label: "مكاني", on: false) { recenter += 1 }
                 }
                 .padding(.horizontal, 16)
@@ -137,6 +138,49 @@ struct MapScreen: View {
         .onChange(of: diffA) { _, _ in if layer == .diff { grid = nil; gridB = nil; scheduleLoad(now: true) } }
         .onChange(of: diffB) { _, _ in if layer == .diff { grid = nil; gridB = nil; scheduleLoad(now: true) } }
         .onDisappear { playing = false }
+        .sheet(isPresented: $showReportSheet) {
+            NavigationStack {
+                Form {
+                    Section("نوع البلاغ الميداني") {
+                        Picker("الحالة", selection: $reportKind) {
+                            ForEach(FieldReport.Kind.allCases, id: \.self) { k in
+                                Label(k.rawValue, systemImage: k.icon).tag(k)
+                            }
+                        }
+                        .pickerStyle(.inline)
+                        TextField("وصف مختصر (مثل: جريان متوسط لوادي حنيفة)", text: $reportNote)
+                    }
+                    Section {
+                        Button("نشر البلاغ في موقعي الحالي") {
+                            fieldStore.addReport(kind: reportKind, note: reportNote.isEmpty ? reportKind.rawValue : reportNote, lat: store.selected.lat, lon: store.selected.lon)
+                            reportNote = ""
+                            showReportSheet = false
+                        }
+                        .fontWeight(.semibold)
+                    }
+                    if !fieldStore.reports.isEmpty {
+                        Section("البلاغات النشطة القريبة (آخر ساعتين)") {
+                            ForEach(fieldStore.reports) { rep in
+                                HStack {
+                                    Image(systemName: rep.kind.icon).foregroundStyle(Theme.orange)
+                                    VStack(alignment: .leading) {
+                                        Text(rep.kind.rawValue).font(.system(size: 14, weight: .semibold))
+                                        Text(rep.note + " · " + Fmt.ago(rep.createdAt)).font(.system(size: 11)).foregroundStyle(Theme.text2)
+                                    }
+                                    Spacer()
+                                    Button("تأكيد (\(rep.confirmations))") { fieldStore.confirmReport(rep.id) }
+                                        .buttonStyle(.bordered).controlSize(.small)
+                                }
+                            }
+                        }
+                    }
+                }
+                .navigationTitle("بلاغ ميداني")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("إغلاق") { showReportSheet = false } } }
+            }
+            .presentationDetents([.medium, .large])
+        }
     }
 
     // MARK: Controls
@@ -255,12 +299,18 @@ struct MapScreen: View {
 
     @ViewBuilder private var slider: some View {
         if layer.isForecast, let g = grid, g.times.count > 1 {
-            Slider(value: Binding(get: { Double(hour) }, set: { hour = Int($0.rounded()); playing = false; reading = nil }),
-                   in: 0...Double(min(72, g.times.count - 1)), step: 1)
+            Slider(value: Binding(get: { Double(hour) }, set: {
+                let next = Int($0.rounded())
+                if next != hour { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+                hour = next; playing = false; reading = nil
+            }), in: 0...Double(min(72, g.times.count - 1)), step: 1)
                 .tint(Theme.accent).environment(\.layoutDirection, .leftToRight)
         } else if let f = frames, f.frames.count > 1 {
-            Slider(value: Binding(get: { Double(index) }, set: { index = Int($0.rounded()); playing = false }),
-                   in: 0...Double(f.frames.count - 1), step: 1)
+            Slider(value: Binding(get: { Double(index) }, set: {
+                let next = Int($0.rounded())
+                if next != index { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+                index = next; playing = false
+            }), in: 0...Double(f.frames.count - 1), step: 1)
                 .tint(Theme.accent).environment(\.layoutDirection, .leftToRight)
         }
     }

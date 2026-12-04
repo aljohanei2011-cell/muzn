@@ -28,6 +28,7 @@ struct ModelsView: View {
                     agreementCard
                     blendCard
                     chartCard
+                    heatmapCard
                     confidenceCard
                     ensembleCard
                     revisionCard
@@ -63,14 +64,41 @@ struct ModelsView: View {
 
     @ViewBuilder private var agreementCard: some View {
         if let a = MuznCore.agreement(runs.map(\.rain24)) {
-            let agree = Int((a.share * Double(runs.count)).rounded())
-            VStack(alignment: .leading, spacing: 6) {
-                Text("ثقة التوقع: " + MuznCore.confidenceText(a.share)).font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
-                Text("\(agree) من \(runs.count) نماذج \(a.wet ? "تتوقع مطراً" : "لا تتوقع مطراً") في \(store.selected.name) خلال ٢٤ ساعة.")
-                    .font(.system(size: 13)).foregroundStyle(Theme.heroText2)
+            let wetCount = runs.filter { $0.rain24 >= 0.5 }.count
+            let maxRain = runs.map(\.rain24).max() ?? 0
+            let temps = runs.compactMap { $0.v("temp").prefix(24).compactMap { $0 }.max() }
+            let spread = (temps.max() ?? 0) - (temps.min() ?? 0)
+            let summary = MuznCore.consensusSummary(wetCount: wetCount, totalModels: runs.count, maxRainMm: maxRain, tempSpread: spread)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sparkles").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.cyan)
+                        Text("خلاصة توافق النماذج").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.cyan)
+                    }
+                    Spacer()
+                    Text("ثقة " + MuznCore.confidenceText(a.share))
+                        .font(.system(size: 11, weight: .bold))
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(.white.opacity(0.14), in: Capsule())
+                        .foregroundStyle(.white)
+                }
+                Text(summary)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.15))
+                        Capsule().fill(a.share >= 0.75 ? Theme.green : Theme.amber)
+                            .frame(width: max(12, g.size.width * CGFloat(a.share)))
+                    }
+                }
+                .frame(height: 6)
+                .environment(\.layoutDirection, .leftToRight)
             }
             .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.hero, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(Theme.heroClear, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(.white.opacity(0.14), lineWidth: 1))
         } else {
             ProgressView().padding(40)
         }
@@ -229,6 +257,65 @@ struct ModelsView: View {
 
     private func key(_ c: Color, _ t: String) -> some View {
         HStack(spacing: 4) { RoundedRectangle(cornerRadius: 2).fill(c).frame(width: 14, height: 6); Text(t).font(.system(size: 11)).foregroundStyle(Theme.text2) }
+    }
+
+
+    // MARK: Visual Heatmap Matrix (Muzn 2.2)
+    @ViewBuilder private var heatmapCard: some View {
+        let topModels = Array(runs.prefix(5))
+        if let first = topModels.first, first.times.count >= 12 {
+            let stepIndices = stride(from: 0, to: min(24, first.times.count), by: 3).map { $0 }
+            VStack(alignment: .leading, spacing: 10) {
+                CardTitle(title: "مقارنة حرارية سريعة", trailing: "كل ٣ ساعات")
+                VStack(spacing: 6) {
+                    HStack(spacing: 4) {
+                        Text("النموذج").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.text2).frame(width: 68, alignment: .leading)
+                        ForEach(stepIndices, id: \.self) { idx in
+                            Text(Fmt.hour(first.times[idx])).font(.system(size: 9)).foregroundStyle(Theme.text2).frame(maxWidth: .infinity)
+                        }
+                    }
+                    ForEach(topModels) { m in
+                        HStack(spacing: 4) {
+                            Text(m.name.components(separatedBy: " ").first ?? m.name)
+                                .font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
+                                .frame(width: 68, alignment: .leading)
+                            ForEach(stepIndices, id: \.self) { idx in
+                                let val = m.v(metric.key)[safe: idx] ?? nil
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(heatColor(val))
+                                    .frame(height: 24)
+                                    .overlay {
+                                        if let val {
+                                            Text(metric == .temp ? "\(Int(val.rounded()))°" : (val >= 0.1 ? String(format: "%.1f", val) : "·"))
+                                                .font(.system(size: 9, weight: .semibold).monospacedDigit())
+                                                .foregroundStyle(val > 0.2 || metric == .temp ? .white : Theme.text2)
+                                        }
+                                    }
+                            }
+                        }
+                    }
+                }
+            }
+            .card(padding: 16)
+        }
+    }
+
+    private func heatColor(_ v: Double?) -> Color {
+        guard let v else { return Theme.card2 }
+        switch metric {
+        case .rain:
+            if v < 0.1 { return Theme.card2 }
+            if v < 1.0 { return Theme.rain.opacity(0.6) }
+            if v < 4.0 { return Theme.accent.opacity(0.8) }
+            return Theme.red
+        case .temp:
+            if v < 15 { return Color.blue.opacity(0.75) }
+            if v < 25 { return Theme.green.opacity(0.8) }
+            if v < 35 { return Theme.amber.opacity(0.85) }
+            return Theme.red.opacity(0.85)
+        default:
+            return v > 35 ? Theme.orange.opacity(0.8) : (v > 20 ? Theme.cyan.opacity(0.65) : Theme.card2)
+        }
     }
 
     // MARK: Ten days

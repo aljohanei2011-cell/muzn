@@ -38,14 +38,37 @@ enum Theme {
     static let orange = dyn(0xB45309, 0xF5B53D)
     static let red = fixed(0xE5484D)
     static let empty = dyn(0xE3E5EC, 0x2E3340)
+
+    // MARK: - Tactical & Context-Aware Palette (Muzn 2.1 Visual Upgrade)
+    static let heroClear = fixed(0x0F172A)      // Deep tactical slate for clear sky
+    static let heroRain = fixed(0x0B253A)       // Deep storm navy for rain/storms
+    static let heroDust = fixed(0x2D1E12)       // Warm desert bronze for dust/haze
+    static let heroAlert = fixed(0x2B1114)      // Critical crimson slate for severe warnings
+    
+    static let wadiSafe = dyn(0x15803D, 0x4ADE80)
+    static let wadiWatch = dyn(0xD97706, 0xFBBF24)
+    static let wadiFlow = dyn(0xEA580C, 0xFB923C)
+    static let wadiFlood = fixed(0xEF4444)
+    
+    static func heroBackground(precip: Double, dusty: Bool, hasWarning: Bool) -> Color {
+        if hasWarning { return heroAlert }
+        if precip > 0.1 { return heroRain }
+        if dusty { return heroDust }
+        return heroClear
+    }
 }
+
 
 extension View {
     /// White rounded card.
-    func card(padding: CGFloat = 14, radius: CGFloat = 22) -> some View {
+    func card(padding: CGFloat = 14, radius: CGFloat = 22, border: Color? = nil) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .stroke(border ?? Theme.line.opacity(0.6), lineWidth: border != nil ? 1.5 : 0.8)
+            )
     }
 }
 

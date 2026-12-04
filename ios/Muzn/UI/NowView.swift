@@ -61,6 +61,7 @@ struct NowView: View {
         case "models": return AnyView(modelsCard)
         case "prayer": return AnyView(PrayerCard(f: f))
         case "activities": return AnyView(ActivitiesCard(f: f))
+        case "camphealth": return AnyView(CampAndHealthCard(f: f))
         case "garden": return AnyView(GardenCard(f: f))
         case "solar": return AnyView(SolarCard(f: f))
         case "moon": return AnyView(MoonCard())
@@ -175,7 +176,7 @@ struct NowView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("الآن · " + Fmt.condition(c.code)).font(.system(size: 12)).foregroundStyle(Theme.heroText2)
-                    Text(Fmt.t(c.temp)).font(.system(size: 64, weight: .light)).foregroundStyle(.white)
+                    Text(Fmt.t(c.temp)).font(.system(size: 66, weight: .light)).monospacedDigit().foregroundStyle(.white)
                         .contentTransition(.numericText())
                     Text("المحسوسة " + Fmt.t(c.feels)).font(.system(size: 13)).foregroundStyle(Theme.heroText2)
                     if let y = yesterdayLine(f) {
@@ -200,14 +201,38 @@ struct NowView: View {
             heroActions(f)
         }
         .padding(18)
+        .overlay(alignment: .topLeading) {
+            // Context-aware live tactical pill when rain, dust, or warnings are active
+            let hasWarn = !(store.extra.warnings ?? []).isEmpty
+            if hasWarn || c.precip > 0.1 || dusty {
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(hasWarn ? Theme.red : (c.precip > 0.1 ? Theme.cyan : Theme.amber))
+                        .frame(width: 7, height: 7)
+                    Text(hasWarn ? "تنبيه جوي نشط" : (c.precip > 0.1 ? "رصد هطول مباشر" : "أجواء مغبّرة"))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(.white.opacity(0.14), in: Capsule())
+                .padding(.top, 12)
+                .padding(.leading, 18)
+            }
+        }
         .background {
+            let hasWarn = !(store.extra.warnings ?? []).isEmpty
             ZStack {
-                Theme.hero
+                Theme.heroBackground(precip: c.precip, dusty: dusty, hasWarning: hasWarn)
                 if store.settings.animatedSky {
                     SkyBackdrop(scene: MuznCore.skyScene(code: c.code, precip: c.precip, dusty: dusty), isDay: c.isDay)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .stroke(.white.opacity(0.14), lineWidth: 1)
+            )
         }
     }
 
