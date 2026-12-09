@@ -14,28 +14,29 @@ struct WarningsCard: View {
 
     var body: some View {
         if let w = warnings.first {
+            Button { withAnimation(.easeOut(duration: 0.2)) { open.toggle() } } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 20)).foregroundStyle(w.color)
+                    Image(systemName: "exclamationmark.triangle.fill").mFont(20).foregroundStyle(w.color)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("إنذار \(w.levelName): \(w.event)").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                        Text("إنذار \(w.levelName): \(w.event)").mFont(15, .semibold).foregroundStyle(Theme.text)
                         Text("حتى \(Fmt.weekday(w.expires)) \(Fmt.clock(w.expires))" + (warnings.count > 1 ? " · و\(warnings.count - 1) إنذار آخر" : ""))
-                            .font(.system(size: 12)).foregroundStyle(Theme.text2)
+                            .mFont(12).foregroundStyle(Theme.text2)
                     }
                     Spacer()
-                    Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.text2)
+                    Image(systemName: open ? "chevron.up" : "chevron.down").mFont(12, .bold).foregroundStyle(Theme.text2)
                 }
                 if open {
                     ForEach(warnings) { x in
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("\(x.levelName) · \(x.event)").font(.system(size: 13, weight: .semibold)).foregroundStyle(x.color)
-                            if !x.detail.isEmpty { Text(x.detail).font(.system(size: 12)).foregroundStyle(Theme.text) }
-                            Text(x.area).font(.system(size: 11)).foregroundStyle(Theme.text2)
-                            Text("من \(Fmt.weekday(x.onset)) \(Fmt.clock(x.onset)) إلى \(Fmt.weekday(x.expires)) \(Fmt.clock(x.expires))").font(.system(size: 11)).foregroundStyle(Theme.text2)
+                            Text("\(x.levelName) · \(x.event)").mFont(13, .semibold).foregroundStyle(x.color)
+                            if !x.detail.isEmpty { Text(x.detail).mFont(12).foregroundStyle(Theme.text) }
+                            Text(x.area).mFont(11).foregroundStyle(Theme.text2)
+                            Text("من \(Fmt.weekday(x.onset)) \(Fmt.clock(x.onset)) إلى \(Fmt.weekday(x.expires)) \(Fmt.clock(x.expires))").mFont(11).foregroundStyle(Theme.text2)
                         }
                         .padding(.vertical, 4)
                     }
-                    Text("المصدر: المركز الوطني للأرصاد (CC BY 4.0)").font(.system(size: 10)).foregroundStyle(Theme.text2)
+                    Text("المصدر: المركز الوطني للأرصاد (CC BY 4.0)").mFont(10).foregroundStyle(Theme.text2)
                 }
             }
             .padding(14)
@@ -43,9 +44,10 @@ struct WarningsCard: View {
             .background(w.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(w.color.opacity(0.5), lineWidth: 1))
             .contentShape(Rectangle())
-            .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { open.toggle() } }
+            }
+            .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(open ? "إخفاء التفاصيل" : "عرض التفاصيل")
         }
     }
 }
@@ -56,11 +58,11 @@ struct StormCard: View {
     var body: some View {
         if let s = storms.first(where: { $0.minutes != nil }) ?? storms.first(where: { $0.km <= 80 }) {
             HStack(spacing: 12) {
-                Image(systemName: "cloud.bolt.rain.fill").font(.system(size: 24)).foregroundStyle(Theme.fixed(0xF08A1F))
+                Image(systemName: "cloud.bolt.rain.fill").mFont(24).foregroundStyle(Theme.fixed(0xF08A1F))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title(s)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                    Text(title(s)).mFont(15, .semibold).foregroundStyle(Theme.text)
                     Text("على بعد \(Int(s.km.rounded())) كم · تتحرك نحو \(Fmt.dir(s.dir)) \(Int(s.speedKmh.rounded())) كم/س · رصد الأقمار الصناعية")
-                        .font(.system(size: 12)).foregroundStyle(Theme.text2)
+                        .mFont(12).foregroundStyle(Theme.text2)
                 }
                 Spacer(minLength: 0)
             }
@@ -80,11 +82,11 @@ struct CyclonesCard: View {
     var body: some View {
         if let c = cyclones.first {
             HStack(spacing: 12) {
-                Image(systemName: "hurricane").font(.system(size: 24)).foregroundStyle(c.level == "أحمر" ? Theme.red : Theme.fixed(0xF08A1F))
+                Image(systemName: "hurricane").mFont(24).foregroundStyle(c.level == "أحمر" ? Theme.red : Theme.fixed(0xF08A1F))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("إعصار \(c.name) · على بعد \(Int(c.km.rounded())) كم").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                    Text("إعصار \(c.name) · على بعد \(Int(c.km.rounded())) كم").mFont(15, .semibold).foregroundStyle(Theme.text)
                     Text([c.severity, c.country.isEmpty ? nil : "قرب \(c.country)", "تنبيه \(c.level) · GDACS"].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.system(size: 12)).foregroundStyle(Theme.text2)
+                        .mFont(12).foregroundStyle(Theme.text2)
                 }
                 Spacer(minLength: 0)
             }
@@ -101,11 +103,11 @@ struct WeeksCard: View {
                 CardTitle(title: "الأسابيع القادمة", trailing: "ECMWF")
                 ForEach(weeks.prefix(5), id: \.self) { w in
                     HStack(spacing: 10) {
-                        Text("أسبوع " + Fmt.dayMonth(w.start)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text).frame(width: 84, alignment: .leading)
-                        Text(MuznCore.weekSentence(tempAnomaly: w.tempAnomaly, rainAnomaly: w.rainAnomaly)).font(.system(size: 12)).foregroundStyle(Theme.text2)
+                        Text("أسبوع " + Fmt.dayMonth(w.start)).mFont(12, .semibold).foregroundStyle(Theme.text).frame(width: 84, alignment: .leading)
+                        Text(MuznCore.weekSentence(tempAnomaly: w.tempAnomaly, rainAnomaly: w.rainAnomaly)).mFont(12).foregroundStyle(Theme.text2)
                     }
                 }
-                Text("مقارنة بالمعتاد لهذه الأسابيع؛ اتجاه عام وليس توقعاً يومياً.").font(.system(size: 10)).foregroundStyle(Theme.text2)
+                Text("مقارنة بالمعتاد لهذه الأسابيع؛ اتجاه عام وليس توقعاً يومياً.").mFont(10).foregroundStyle(Theme.text2)
             }
             .card()
         }
@@ -116,11 +118,11 @@ struct SeaCard: View {
     let sea: SeaNow
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "water.waves").font(.system(size: 22)).foregroundStyle(Theme.cyan)
+            Image(systemName: "water.waves").mFont(22).foregroundStyle(Theme.cyan)
             VStack(alignment: .leading, spacing: 2) {
-                Text("البحر " + MuznCore.seaState(waveM: sea.wave)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                Text("البحر " + MuznCore.seaState(waveM: sea.wave)).mFont(15, .semibold).foregroundStyle(Theme.text)
                 Text([String(format: "الموج %.1f م", sea.wave), sea.period.map { "كل \(Int($0.rounded())) ث" }, sea.water.map { "الماء " + Fmt.t($0) }]
-                    .compactMap { $0 }.joined(separator: " · ")).font(.system(size: 12)).foregroundStyle(Theme.text2)
+                    .compactMap { $0 }.joined(separator: " · ")).mFont(12).foregroundStyle(Theme.text2)
             }
             Spacer(minLength: 0)
         }
@@ -138,12 +140,12 @@ struct WadisCard: View {
                 ForEach(risky.prefix(4), id: \.self) { w in
                     HStack {
                         Circle().fill([Theme.empty, Theme.fixed(0xE8B500), Theme.fixed(0xF08A1F), Theme.red][w.level]).frame(width: 10, height: 10)
-                        Text(w.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
+                        Text(w.name).mFont(13, .medium).foregroundStyle(Theme.text).lineLimit(1)
                         Spacer()
-                        Text(String(format: "%.0f مم · %.0f كم", w.rain24, w.km)).font(.system(size: 12)).foregroundStyle(Theme.text2)
+                        Text(String(format: "%.0f مم · %.0f كم", w.rain24, w.km)).mFont(12).foregroundStyle(Theme.text2)
                     }
                 }
-                Text("لا تعبر الأودية أثناء الجريان، ولا تخيّم في بطونها.").font(.system(size: 11)).foregroundStyle(Theme.text2)
+                Text("لا تعبر الأودية أثناء الجريان، ولا تخيّم في بطونها.").mFont(11).foregroundStyle(Theme.text2)
             }
             .card()
         }

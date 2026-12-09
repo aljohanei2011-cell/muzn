@@ -146,7 +146,7 @@ struct MapScreen: View {
             HStack(spacing: 6) {
                 ForEach(MapLayer.allCases) { l in
                     Button { select(l) } label: {
-                        Text(l.name).font(.system(size: 13, weight: .medium))
+                        Text(l.name).mFont(13, .medium)
                             .padding(.horizontal, 14).frame(height: 36)
                             .foregroundStyle(layer == l ? .white : Theme.text)
                             .background(layer == l ? (l.isForecast ? Theme.accent : Theme.hero) : Theme.card, in: Capsule())
@@ -166,9 +166,9 @@ struct MapScreen: View {
             Picker("النموذج", selection: $model) { ForEach(MapModel.allCases) { Text($0.name).tag($0) } }
         } label: {
             HStack(spacing: 6) {
-                Image(systemName: "cpu").font(.system(size: 13))
-                Text("النموذج: " + model.name).font(.system(size: 13, weight: .medium))
-                Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
+                Image(systemName: "cpu").mFont(13)
+                Text("النموذج: " + model.name).mFont(13, .medium)
+                Image(systemName: "chevron.down").mFont(10, .bold)
             }
             .padding(.horizontal, 12).frame(height: 36)
             .foregroundStyle(Theme.text).background(Theme.card, in: Capsule())
@@ -180,7 +180,7 @@ struct MapScreen: View {
     private var diffMenu: some View {
         HStack(spacing: 6) {
             diffPicker("أ", $diffA)
-            Text("−").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.text)
+            Text("−").mFont(14, .bold).foregroundStyle(Theme.text)
             diffPicker("ب", $diffB)
         }
         .padding(.horizontal, 10).frame(height: 36)
@@ -191,13 +191,13 @@ struct MapScreen: View {
         Menu {
             Picker("النموذج", selection: sel) { ForEach(MapModel.allCases.filter { $0 != .best }) { Text($0.name).tag($0) } }
         } label: {
-            Text(label + ": " + sel.wrappedValue.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text)
+            Text(label + ": " + sel.wrappedValue.name).mFont(13, .medium).foregroundStyle(Theme.text)
         }
     }
 
     private func roundButton(_ icon: String, label: String, on: Bool, _ go: @escaping () -> Void) -> some View {
         Button(action: go) {
-            Image(systemName: icon).font(.system(size: 17, weight: .medium)).frame(width: 46, height: 46)
+            Image(systemName: icon).mFont(17, .medium).frame(width: 46, height: 46)
                 .background(on ? Theme.accent : Theme.card, in: RoundedRectangle(cornerRadius: 16))
                 .foregroundStyle(on ? .white : Theme.text)
                 .shadow(color: .black.opacity(0.1), radius: 6, y: 3)
@@ -230,16 +230,16 @@ struct MapScreen: View {
             if let r = reading { readingCard(r.1) }
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
-                    Text(subtitle).font(.system(size: 12)).foregroundStyle(Theme.text2)
+                    Text(title).mFont(15, .semibold).foregroundStyle(Theme.text)
+                    Text(subtitle).mFont(12).foregroundStyle(Theme.text2)
                 }
                 Spacer()
                 if loading { ProgressView() }
                 Button { playing.toggle() } label: {
-                    Image(systemName: playing ? "pause.fill" : "play.fill").font(.system(size: 16)).frame(width: 46, height: 46)
+                    Image(systemName: playing ? "pause.fill" : "play.fill").mFont(16).frame(width: 46, height: 46)
                         .foregroundStyle(.white).background(Theme.hero, in: Circle())
                 }
-                .buttonStyle(.plain).disabled(!canPlay)
+                .buttonStyle(.plain).disabled(!canPlay).accessibilityLabel(playing ? "إيقاف" : "تشغيل")
                 .accessibilityLabel(playing ? "إيقاف" : "تشغيل")
             }
             if layer == .diff { Segmented(items: ["الحرارة", "المطر ٢٤ ساعة", "الرياح"], selection: $diffMetric) }
@@ -306,7 +306,7 @@ struct MapScreen: View {
             cell("الرياح", "\(Int(r.wind.rounded())) كم/س", Fmt.dir(r.windDir))
             cell("المطر", String(format: "%.1f مم", r.rain), "سحب \(Int(r.cloud))%")
             cell("الضغط", "\(Int(r.pressure.rounded()))", "هـ.ب")
-            Button { reading = nil } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.text2) }
+            Button { reading = nil } label: { Image(systemName: "xmark").mFont(12, .bold).foregroundStyle(Theme.text2).frame(width: 44, height: 44).contentShape(Rectangle()) }
                 .buttonStyle(.plain).accessibilityLabel("إغلاق")
         }
     }
@@ -316,14 +316,14 @@ struct MapScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(tappedWarnings.prefix(3)) { w in
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("إنذار \(w.levelName): \(w.event)").font(.system(size: 14, weight: .semibold)).foregroundStyle(w.color)
-                    if !w.detail.isEmpty { Text(w.detail).font(.system(size: 12)).foregroundStyle(Theme.text).lineLimit(5) }
-                    Text(w.area).font(.system(size: 11)).foregroundStyle(Theme.text2).lineLimit(2)
+                    Text("إنذار \(w.levelName): \(w.event)").mFont(14, .semibold).foregroundStyle(w.color)
+                    if !w.detail.isEmpty { Text(w.detail).mFont(12).foregroundStyle(Theme.text).lineLimit(5) }
+                    Text(w.area).mFont(11).foregroundStyle(Theme.text2).lineLimit(2)
                     Text("من \(Fmt.weekday(w.onset)) \(Fmt.clock(w.onset)) إلى \(Fmt.weekday(w.expires)) \(Fmt.clock(w.expires)) · المركز الوطني للأرصاد")
-                        .font(.system(size: 10)).foregroundStyle(Theme.text2)
+                        .mFont(10).foregroundStyle(Theme.text2)
                 }
             }
-            Button("إغلاق") { tappedWarnings = [] }.font(.system(size: 12)).foregroundStyle(Theme.accentText)
+            Button("إغلاق") { tappedWarnings = [] }.mFont(12).foregroundStyle(Theme.accentText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12).background(Theme.card2, in: RoundedRectangle(cornerRadius: 14))
@@ -331,9 +331,9 @@ struct MapScreen: View {
 
     private func cell(_ k: String, _ v: String, _ sub: String = "") -> some View {
         VStack(spacing: 2) {
-            Text(k).font(.system(size: 10)).foregroundStyle(Theme.text2)
-            Text(v).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
-            if !sub.isEmpty { Text(sub).font(.system(size: 10)).foregroundStyle(Theme.text2).lineLimit(1) }
+            Text(k).mFont(10).foregroundStyle(Theme.text2)
+            Text(v).mFont(14, .semibold).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
+            if !sub.isEmpty { Text(sub).mFont(10).foregroundStyle(Theme.text2).lineLimit(1) }
         }
         .frame(maxWidth: .infinity).padding(.vertical, 6).background(Theme.card2, in: RoundedRectangle(cornerRadius: 10))
     }
@@ -345,9 +345,9 @@ struct MapScreen: View {
         case .forecast:
             gradient([0x2F7BFF, 0x2ED47A, 0xFFC21A, 0xFF8A1F, 0xFF3B4E], "مطر خفيف ← غزير · الأبيض سحب · ⚡ عواصف")
         case .pressure:
-            Text("خطوط تساوي الضغط كل ٢ هـ.ب · الأزرق منخفض · البرتقالي مرتفع").font(.system(size: 11)).foregroundStyle(Theme.text2)
+            Text("خطوط تساوي الضغط كل ٢ هـ.ب · الأزرق منخفض · البرتقالي مرتفع").mFont(11).foregroundStyle(Theme.text2)
         case .clouds:
-            Text("أبيض: منخفضة · أزرق: متوسطة · بنفسجي: عالية").font(.system(size: 11)).foregroundStyle(Theme.text2)
+            Text("أبيض: منخفضة · أزرق: متوسطة · بنفسجي: عالية").mFont(11).foregroundStyle(Theme.text2)
         case .temp:
             gradient([0x786EDC, 0x3C6EFF, 0x28C8E6, 0x3CD278, 0xFADC3C, 0xFF9628, 0xF03C32, 0xAA145A], "−٥° ← ٤٤°")
         case .totals:
@@ -360,22 +360,22 @@ struct MapScreen: View {
             VStack(alignment: .leading, spacing: 4) {
                 gradient([0x326EF0, 0xDDDDDD, 0xE6463C], "أزرق: \(diffA.name) أقل من \(diffB.name) ← أحمر: أعلى")
                 Text("الشفاف: النموذجان متقاربان. الفرق الكامل: \(Int(GridPainter.diffScale(diffMetric))) " + ["°", "مم", "كم/س"][diffMetric] + " أو أكثر.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.text2)
+                    .mFont(11).foregroundStyle(Theme.text2)
             }
         case .radar:
-            Text("تغطية الرادار جزئية فوق المملكة: المنطقة الفارغة لا تعني بالضرورة عدم وجود مطر.").font(.system(size: 11)).foregroundStyle(Theme.text2)
+            Text("تغطية الرادار جزئية فوق المملكة: المنطقة الفارغة لا تعني بالضرورة عدم وجود مطر.").mFont(11).foregroundStyle(Theme.text2)
         case .lightning:
             HStack(spacing: 14) { dot(0xFFE27A, "أقل من ١٠ د"); dot(0xFF8A1F, "حتى ٣٠ د"); dot(0x8A6A52, "حتى ٩٠ د") }
         case .dust:
-            Text("الوردي والأرجواني: غبار. الأزرق: سحب عالية باردة.").font(.system(size: 11)).foregroundStyle(Theme.text2)
+            Text("الوردي والأرجواني: غبار. الأزرق: سحب عالية باردة.").mFont(11).foregroundStyle(Theme.text2)
         case .satellite:
-            Text("الأبيض: سحب. الأبيض المزرق: قمم عواصف باردة.").font(.system(size: 11)).foregroundStyle(Theme.text2)
+            Text("الأبيض: سحب. الأبيض المزرق: قمم عواصف باردة.").mFont(11).foregroundStyle(Theme.text2)
         case .trueColor:
-            Text("صورة يومية من القمر NOAA-20 قرابة الظهر: السحب بيضاء والغبار بنيّ ضبابي. ليست حيّة.").font(.system(size: 11)).foregroundStyle(Theme.text2)
+            Text("صورة يومية من القمر NOAA-20 قرابة الظهر: السحب بيضاء والغبار بنيّ ضبابي. ليست حيّة.").mFont(11).foregroundStyle(Theme.text2)
         case .satRain:
-            Text("تقدير المطر من القمر الصناعي: يغطي ما لا يراه الرادار. أزرق خفيف ← أحمر غزير.").font(.system(size: 11)).foregroundStyle(Theme.text2)
+            Text("تقدير المطر من القمر الصناعي: يغطي ما لا يراه الرادار. أزرق خفيف ← أحمر غزير.").mFont(11).foregroundStyle(Theme.text2)
         case .cells:
-            Text("كل شكل خلية رعدية رصدها القمر الصناعي، والسهم اتجاه حركتها.").font(.system(size: 11)).foregroundStyle(Theme.text2)
+            Text("كل شكل خلية رعدية رصدها القمر الصناعي، والسهم اتجاه حركتها.").mFont(11).foregroundStyle(Theme.text2)
         }
     }
 
@@ -383,12 +383,12 @@ struct MapScreen: View {
         HStack(spacing: 8) {
             LinearGradient(colors: hexes.map(Theme.fixed), startPoint: .leading, endPoint: .trailing)
                 .frame(height: 8).clipShape(Capsule()).environment(\.layoutDirection, .leftToRight)
-            Text(label).font(.system(size: 11)).foregroundStyle(Theme.text2).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).mFont(11).foregroundStyle(Theme.text2).lineLimit(1).minimumScaleFactor(0.7)
         }
     }
 
     private func dot(_ c: UInt32, _ t: String) -> some View {
-        HStack(spacing: 4) { Circle().fill(Theme.fixed(c)).frame(width: 9, height: 9); Text(t).font(.system(size: 11)).foregroundStyle(Theme.text2) }
+        HStack(spacing: 4) { Circle().fill(Theme.fixed(c)).frame(width: 9, height: 9); Text(t).mFont(11).foregroundStyle(Theme.text2) }
     }
 
     // MARK: Loading

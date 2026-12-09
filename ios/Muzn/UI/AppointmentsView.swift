@@ -15,19 +15,19 @@ struct AppointmentsView: View {
             List {
                 if list.isEmpty {
                     Text("أضف موعداً مثل «غداً العصر ٤» ليخبرك التطبيق برأي الطقس فيه وينبّهك إن تغيّر التوقع.")
-                        .font(.system(size: 14)).foregroundStyle(Theme.text2).listRowBackground(Color.clear)
+                        .mFont(14).foregroundStyle(Theme.text2).listRowBackground(Color.clear)
                 }
                 ForEach(list) { a in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(a.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.text)
-                        Text(Fmt.weekday(a.date) + " " + Fmt.clock(a.date) + " · " + a.placeName).font(.system(size: 12)).foregroundStyle(Theme.text2)
+                        Text(a.title).mFont(16, .semibold).foregroundStyle(Theme.text)
+                        Text(Fmt.weekday(a.date) + " " + Fmt.clock(a.date) + " · " + a.placeName).mFont(12).foregroundStyle(Theme.text2)
                         if let v = verdicts[a.id] {
                             HStack(spacing: 6) {
                                 Circle().fill(color(v.level)).frame(width: 10, height: 10)
-                                Text(v.text).font(.system(size: 13, weight: .medium)).foregroundStyle(v.level >= 2 ? color(v.level) : Theme.text)
+                                Text(v.text).mFont(13, .medium).foregroundStyle(v.level >= 2 ? color(v.level) : Theme.text)
                             }
                         } else {
-                            Text(a.date < Date() ? "انتهى" : "لم يصل التوقع إلى هذا الوقت بعد").font(.system(size: 12)).foregroundStyle(Theme.text2)
+                            Text(a.date < Date() ? "انتهى" : "لم يصل التوقع إلى هذا الوقت بعد").mFont(12).foregroundStyle(Theme.text2)
                         }
                     }
                     .padding(.vertical, 4)
@@ -41,7 +41,7 @@ struct AppointmentsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("تم") { dismiss() } }
-                ToolbarItem(placement: .cancellationAction) { Button { adding = true } label: { Image(systemName: "plus") } }
+                ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityLabel("إضافة موعد") }
             }
             .sheet(isPresented: $adding, onDismiss: { list = Appointments.load() }) { AddAppointment().environmentObject(store) }
             .task {

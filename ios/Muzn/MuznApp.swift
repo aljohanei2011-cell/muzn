@@ -14,6 +14,7 @@ struct MuznApp: App {
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: store.settings.westernDigits ? "ar-u-nu-latn" : "ar"))
                 .tint(Theme.accent)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .task {
                     store.locate()
                     await store.refresh(force: false)

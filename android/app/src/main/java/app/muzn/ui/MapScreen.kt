@@ -485,14 +485,14 @@ fun MapScreen(dark: Boolean) {
                     Cell("الرياح", "${r.wind.toInt()} كم/س", Fmt.dir(r.windDir))
                     Cell("المطر", String.format(Locale.US, "%.1f مم", r.rain), "سحب ${r.cloud.toInt()}%")
                     Cell("الضغط", "${r.pressure.toInt()}", "هـ.ب")
-                    Icon(Ico.close, "إغلاق", Modifier.size(16.dp).clickable { reading = null }, tint = T.text2)
+                    Icon(Ico.close, "إغلاق", Modifier.clip(CircleShape).clickable(role = Role.Button) { reading = null }.padding(16.dp).size(16.dp), tint = T.text2)
                 }
             }
             if (layer == Layer.DIFF) diffTap?.let { v ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     val unit = listOf("°", " مم", " كم/س")[diffMetric.coerceIn(0, 2)]
                     Cell("الفرق عند النقطة", String.format(Locale.US, "%+.1f", v) + unit, "${diffA.label} − ${diffB.label}")
-                    Icon(Ico.close, "إغلاق", Modifier.size(16.dp).clickable { diffTap = null }, tint = T.text2)
+                    Icon(Ico.close, "إغلاق", Modifier.clip(CircleShape).clickable(role = Role.Button) { diffTap = null }.padding(16.dp).size(16.dp), tint = T.text2)
                 }
             }
             if (tappedWarnings.isNotEmpty()) WarningTap(tappedWarnings) { tappedWarnings = emptyList() }
@@ -521,7 +521,7 @@ fun MapScreen(dark: Boolean) {
                 if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = T.accent, strokeWidth = 2.dp)
                 Box(Modifier.padding(start = 8.dp).size(46.dp).clip(CircleShape).background(T.hero).clickable(role = Role.Button) { playing = !playing }
                     .semantics { contentDescription = if (playing) "إيقاف" else "تشغيل" }, contentAlignment = Alignment.Center) {
-                    Icon(if (playing) Ico.pause else Ico.play, null, Modifier.size(18.dp), tint = Color.White)
+                    Icon(if (playing) Ico.pause else Ico.play, if (playing) "إيقاف" else "تشغيل", Modifier.size(18.dp), tint = Color.White)
                 }
             }
             val g = grid; val f = frames

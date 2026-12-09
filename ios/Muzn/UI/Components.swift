@@ -10,7 +10,7 @@ struct Segmented: View {
         HStack(spacing: 4) {
             ForEach(items.indices, id: \.self) { i in
                 Button { withAnimation(.easeOut(duration: 0.2)) { selection = i } } label: {
-                    Text(items[i]).font(.system(size: 12, weight: .medium))
+                    Text(items[i]).mFont(12, .medium)
                         .padding(.horizontal, 12).padding(.vertical, 7)
                         .foregroundStyle(fg(i))
                         .background(bg(i), in: Capsule())
@@ -117,7 +117,7 @@ struct Chip: View {
     var fg: Color = Theme.rainDeep
     var bg: Color = Theme.rainSoft
     var body: some View {
-        Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(fg)
+        Text(text).mFont(12, .medium).foregroundStyle(fg)
             .padding(.horizontal, 10).padding(.vertical, 4).background(bg, in: Capsule())
     }
 }
@@ -127,9 +127,9 @@ struct CardTitle: View {
     var trailing: String? = nil
     var body: some View {
         HStack {
-            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+            Text(title).mFont(15, .semibold).foregroundStyle(Theme.text)
             Spacer()
-            if let trailing { Text(trailing).font(.system(size: 12)).foregroundStyle(Theme.text2) }
+            if let trailing { Text(trailing).mFont(12).foregroundStyle(Theme.text2) }
         }
     }
 }
@@ -138,7 +138,7 @@ struct IconCircle: View {
     let system: String
     var label: String
     var body: some View {
-        Image(systemName: system).font(.system(size: 17, weight: .medium))
+        Image(systemName: system).mFont(17, .medium)
             .frame(width: 44, height: 44)
             .background(Theme.card, in: Circle())
             .overlay(Circle().stroke(Theme.line, lineWidth: 1))
@@ -164,8 +164,8 @@ struct Steps: View {
             HStack(alignment: .top) {
                 ForEach(0..<3, id: \.self) { i in
                     VStack(alignment: i == 0 ? .leading : i == 1 ? .center : .trailing, spacing: 2) {
-                        Text(labels[i].0).font(.system(size: 11)).foregroundStyle(Theme.text2)
-                        Text(labels[i].1).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.text)
+                        Text(labels[i].0).mFont(11).foregroundStyle(Theme.text2)
+                        Text(labels[i].1).mFont(12, .medium).foregroundStyle(Theme.text)
                     }
                     .frame(maxWidth: .infinity, alignment: i == 0 ? .leading : i == 1 ? .center : .trailing)
                 }
@@ -184,8 +184,8 @@ struct TabBar: View {
             ForEach(Self.items.indices, id: \.self) { i in
                 Button { withAnimation(.snappy(duration: 0.25)) { tab = i } } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: Self.items[i].1).font(.system(size: 17, weight: .medium))
-                        if tab == i { Text(Self.items[i].0).font(.system(size: 13, weight: .semibold)) }
+                        Image(systemName: Self.items[i].1).mFont(17, .medium)
+                        if tab == i { Text(Self.items[i].0).mFont(13, .semibold) }
                     }
                     .padding(.horizontal, tab == i ? 16 : 0)
                     .frame(minWidth: 46, minHeight: 46)

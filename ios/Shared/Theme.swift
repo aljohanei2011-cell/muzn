@@ -147,3 +147,21 @@ enum Fmt {
         }
     }
 }
+
+
+// MARK: Dynamic Type (2.2): every app text follows the system text size, large titles scale less.
+
+private struct ScaledFont: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    private let weight: Font.Weight
+    init(size: CGFloat, weight: Font.Weight) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: size >= 28 ? .largeTitle : size >= 17 ? .title3 : .body)
+        self.weight = weight
+    }
+    func body(content: Content) -> some View { content.font(.system(size: size, weight: weight)) }
+}
+
+extension View {
+    /// Same as `.font(.system(size:weight:))` but grows and shrinks with the system text size.
+    func mFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> some View { modifier(ScaledFont(size: size, weight: weight)) }
+}

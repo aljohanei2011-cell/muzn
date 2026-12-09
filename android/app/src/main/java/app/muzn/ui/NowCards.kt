@@ -78,5 +78,5 @@ fun CardsOrderCard() = Card {
 
 @Composable
 private fun Arrow(t: String, label: String, enabled: Boolean, onClick: () -> Unit) =
-    Box(Modifier.size(36.dp).clip(CircleShape).background(T.card2).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+    Box(Modifier.size(44.dp).clip(CircleShape).background(T.card2).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) { Txt(t, 12, if (enabled) T.text else T.text2) }

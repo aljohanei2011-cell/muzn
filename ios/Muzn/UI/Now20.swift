@@ -36,21 +36,21 @@ struct PrayerCard: View {
                 let t = times[i], isNext = i == next
                 let h = f.hours.min { abs($0.time.timeIntervalSince(t)) < abs($1.time.timeIntervalSince(t)) }
                 HStack(spacing: 6) {
-                    Text(Muzn20.prayerNames[i]).font(.system(size: 14, weight: isNext ? .semibold : .regular))
+                    Text(Muzn20.prayerNames[i]).mFont(14, isNext ? .semibold : .regular)
                         .foregroundStyle(isNext ? Theme.accentText : Theme.text)
                     Spacer()
                     if let h {
                         WxGlyph(code: h.code, day: h.isDay, size: 18)
-                        Text(Fmt.t(h.temp)).font(.system(size: 13)).foregroundStyle(Theme.text2).padding(.trailing, 10)
+                        Text(Fmt.t(h.temp)).mFont(13).foregroundStyle(Theme.text2).padding(.trailing, 10)
                     }
-                    Text(Fmt.clock(t)).font(.system(size: 14, weight: .medium)).foregroundStyle(isNext ? Theme.accentText : Theme.text)
+                    Text(Fmt.clock(t)).mFont(14, .medium).foregroundStyle(isNext ? Theme.accentText : Theme.text)
                 }
                 .padding(.horizontal, 8).frame(minHeight: 36)
                 .background(isNext ? Theme.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 10))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(Muzn20.prayerNames[i]) \(Fmt.clock(t))" + (h.map { "، \(Fmt.t($0.temp))" } ?? ""))
             }
-            Text("تقويم أم القرى، محسوبة على جهازك لموقع \(p.name).").font(.system(size: 11)).foregroundStyle(Theme.text2)
+            Text("تقويم أم القرى، محسوبة على جهازك لموقع \(p.name).").mFont(11).foregroundStyle(Theme.text2)
         }
         .card()
     }
@@ -74,11 +74,11 @@ struct ActivitiesCard: View {
                     HStack(spacing: 10) {
                         Circle().fill(Day20.levelColor(a.level)).frame(width: 10, height: 10)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(a.name).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text)
-                            Text(a.reason).font(.system(size: 12)).foregroundStyle(Theme.text2)
+                            Text(a.name).mFont(14, .medium).foregroundStyle(Theme.text)
+                            Text(a.reason).mFont(12).foregroundStyle(Theme.text2)
                         }
                         Spacer()
-                        Text(Muzn20.levelNames[a.level]).font(.system(size: 13, weight: .semibold)).foregroundStyle(Day20.levelColor(a.level))
+                        Text(Muzn20.levelNames[a.level]).mFont(13, .semibold).foregroundStyle(Day20.levelColor(a.level))
                     }
                     .frame(minHeight: 44)
                     .accessibilityElement(children: .ignore)
@@ -87,14 +87,14 @@ struct ActivitiesCard: View {
                 let night = f.hours.filter { $0.time >= Date() }.prefix(18).filter { !$0.isDay }
                 if let dawn = night.map(\.temp).min() {
                     HStack(spacing: 8) {
-                        Image(systemName: "tent").font(.system(size: 13)).foregroundStyle(Theme.cyan)
+                        Image(systemName: "tent").mFont(13).foregroundStyle(Theme.cyan)
                         Text("صغرى الفجر \(Fmt.t(dawn)) · " + MuznCore.dewAlert(minTemp: dawn, dewPoint: f.current.dew))
-                            .font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.text)
+                            .mFont(12, .medium).foregroundStyle(Theme.text)
                     }
                     .padding(.vertical, 2)
                 }
                 Text("الإجهاد الحراري (WBGT) تقدير في الظل من الحرارة والرطوبة، وهو أدق من «المحسوسة» للرياضة والعمل في الخارج.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.text2)
+                    .mFont(11).foregroundStyle(Theme.text2)
             }
             .card()
         }
@@ -153,7 +153,7 @@ struct SolarCard: View {
                         }
                     }
                 }
-                Text("تقدير من الإشعاع المتوقع بكفاءة ٨٠٪. الغبار على الألواح يقلل الإنتاج.").font(.system(size: 11)).foregroundStyle(Theme.text2)
+                Text("تقدير من الإشعاع المتوقع بكفاءة ٨٠٪. الغبار على الألواح يقلل الإنتاج.").mFont(11).foregroundStyle(Theme.text2)
             }
             .card()
         }
@@ -184,9 +184,9 @@ struct StatCell: View {
     let sub: String
     var body: some View {
         VStack(spacing: 2) {
-            Text(k).font(.system(size: 11)).foregroundStyle(Theme.text2)
-            Text(v).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
-            if !sub.isEmpty { Text(sub).font(.system(size: 10)).foregroundStyle(Theme.text2).lineLimit(1) }
+            Text(k).mFont(11).foregroundStyle(Theme.text2)
+            Text(v).mFont(15, .semibold).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
+            if !sub.isEmpty { Text(sub).mFont(10).foregroundStyle(Theme.text2).lineLimit(1) }
         }
         .frame(maxWidth: .infinity).padding(.vertical, 8).padding(.horizontal, 4)
         .background(Theme.card2, in: RoundedRectangle(cornerRadius: 12))
