@@ -11,15 +11,15 @@ struct TideCard: View {
             HStack(spacing: 8) {
                 ForEach(Array(tide.extremes.enumerated()), id: \.offset) { _, x in
                     VStack(spacing: 3) {
-                        Image(systemName: x.high ? "arrow.up" : "arrow.down").font(.system(size: 12, weight: .bold)).foregroundStyle(x.high ? Theme.cyan : Theme.text2)
-                        Text(x.high ? "مدّ" : "جزر").font(.system(size: 11)).foregroundStyle(Theme.text2)
-                        Text(Fmt.weekday(x.time) + " " + Fmt.hour(x.time)).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(String(format: "%+.2f م", x.level)).font(.system(size: 12)).foregroundStyle(Theme.text2)
+                        Image(systemName: x.high ? "arrow.up" : "arrow.down").mFont(12, .bold).foregroundStyle(x.high ? Theme.cyan : Theme.text2)
+                        Text(x.high ? "مدّ" : "جزر").mFont(11).foregroundStyle(Theme.text2)
+                        Text(Fmt.weekday(x.time) + " " + Fmt.hour(x.time)).mFont(11, .medium).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(String(format: "%+.2f م", x.level)).mFont(12).foregroundStyle(Theme.text2)
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 8).background(Theme.card2, in: RoundedRectangle(cornerRadius: 12))
                 }
             }
-            Text("ارتفاع سطح البحر عن المتوسط. تقدير نموذجي من Open-Meteo Marine، وليس جدولاً ملاحياً.").font(.system(size: 10)).foregroundStyle(Theme.text2)
+            Text("ارتفاع سطح البحر عن المتوسط. تقدير نموذجي من Open-Meteo Marine، وليس جدولاً ملاحياً.").mFont(10).foregroundStyle(Theme.text2)
         }
         .card()
     }
@@ -31,11 +31,11 @@ struct LightningCard: View {
     let ageMin: Int?
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "bolt.fill").font(.system(size: 22)).foregroundStyle(km <= 25 ? Theme.red : Theme.amber)
+            Image(systemName: "bolt.fill").mFont(22).foregroundStyle(km <= 25 ? Theme.red : Theme.amber)
             VStack(alignment: .leading, spacing: 2) {
-                Text("برق على بعد \(Int(km.rounded())) كم").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                Text("برق على بعد \(Int(km.rounded())) كم").mFont(15, .semibold).foregroundStyle(Theme.text)
                 Text(km <= 25 ? "ابتعد عن الأماكن المكشوفة والماء." : "رُصد خلال آخر نصف ساعة" + (ageMin.map { " · قبل \($0) دقيقة" } ?? "") + " · القمر الصناعي MTG")
-                    .font(.system(size: 12)).foregroundStyle(Theme.text2)
+                    .mFont(12).foregroundStyle(Theme.text2)
             }
             Spacer(minLength: 0)
         }
@@ -49,10 +49,10 @@ struct InfoLineCard: View {
     var text: String
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).font(.system(size: 20)).foregroundStyle(Theme.accentText).frame(width: 26)
+            Image(systemName: icon).mFont(20).foregroundStyle(Theme.accentText).frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 12)).foregroundStyle(Theme.text2)
-                Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                Text(title).mFont(12).foregroundStyle(Theme.text2)
+                Text(text).mFont(14, .medium).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
             }
             Spacer(minLength: 0)
         }
@@ -77,10 +77,10 @@ struct ToolsRow: View {
     private func tool(_ icon: String, _ title: String, _ sub: String, _ go: @escaping () -> Void) -> some View {
         Button(action: go) {
             HStack(spacing: 10) {
-                Image(systemName: icon).font(.system(size: 18)).foregroundStyle(.white).frame(width: 38, height: 38).background(Theme.accent, in: Circle())
+                Image(systemName: icon).mFont(18).foregroundStyle(.white).frame(width: 38, height: 38).background(Theme.accent, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text)
-                    Text(sub).font(.system(size: 11)).foregroundStyle(Theme.text2).lineLimit(1)
+                    Text(title).mFont(14, .semibold).foregroundStyle(Theme.text)
+                    Text(sub).mFont(11).foregroundStyle(Theme.text2).lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
@@ -122,21 +122,21 @@ struct ShareCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(place).font(.system(size: 20, weight: .semibold))
+                Text(place).mFont(20, .semibold)
                 Spacer()
-                Text("مُزن").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(white: 0.7))
+                Text("مُزن").mFont(14, .bold).foregroundStyle(Color(white: 0.7))
             }
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(temp).font(.system(size: 72, weight: .light))
-                    Text(condition).font(.system(size: 16)).foregroundStyle(Color(white: 0.78))
-                    Text(range).font(.system(size: 14)).foregroundStyle(Color(white: 0.65))
+                    Text(temp).mFont(72, .light)
+                    Text(condition).mFont(16).foregroundStyle(Color(white: 0.78))
+                    Text(range).mFont(14).foregroundStyle(Color(white: 0.65))
                 }
                 Spacer()
                 WxGlyph(code: code, day: isDay, size: 84, onDark: true)
             }
-            Text(sentence).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.fixed(0x9DE4F7)).fixedSize(horizontal: false, vertical: true)
-            Text(Fmt.clock(Date()) + " · " + Fmt.weekday(Date())).font(.system(size: 11)).foregroundStyle(Color(white: 0.5))
+            Text(sentence).mFont(15, .medium).foregroundStyle(Theme.fixed(0x9DE4F7)).fixedSize(horizontal: false, vertical: true)
+            Text(Fmt.clock(Date()) + " · " + Fmt.weekday(Date())).mFont(11).foregroundStyle(Color(white: 0.5))
         }
         .foregroundStyle(.white)
         .padding(24)

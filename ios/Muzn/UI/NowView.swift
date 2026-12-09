@@ -93,7 +93,7 @@ struct NowView: View {
 
     @ViewBuilder private func offlineBadge(_ f: Forecast) -> some View {
         if store.offline {
-            Text("بلا اتصال · آخر تحديث " + Fmt.ago(f.fetchedAt)).font(.system(size: 12)).foregroundStyle(Theme.text2)
+            Text("بلا اتصال · آخر تحديث " + Fmt.ago(f.fetchedAt)).mFont(12).foregroundStyle(Theme.text2)
                 .padding(.horizontal, 12).padding(.vertical, 6).background(Theme.card2, in: Capsule())
         }
     }
@@ -119,15 +119,15 @@ struct NowView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(systemName: "cloud.rain.fill").font(.system(size: 18)).foregroundStyle(.white)
+            Image(systemName: "cloud.rain.fill").mFont(18).foregroundStyle(.white)
                 .frame(width: 44, height: 44).background(Theme.accent, in: Circle())
                 .accessibilityHidden(true)
             Button { tab = 3 } label: {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(greeting).font(.system(size: 12)).foregroundStyle(Theme.text2)
+                    Text(greeting).mFont(12).foregroundStyle(Theme.text2)
                     HStack(spacing: 4) {
-                        Image(systemName: store.selected.isGPS ? "location.fill" : "mappin").font(.system(size: 11))
-                        Text(store.selected.name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+                        Image(systemName: store.selected.isGPS ? "location.fill" : "mappin").mFont(11)
+                        Text(store.selected.name).mFont(16, .semibold).lineLimit(1)
                     }
                     .foregroundStyle(Theme.text)
                 }
@@ -174,12 +174,12 @@ struct NowView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("الآن · " + Fmt.condition(c.code)).font(.system(size: 12)).foregroundStyle(Theme.heroText2)
-                    Text(Fmt.t(c.temp)).font(.system(size: 66, weight: .light)).monospacedDigit().foregroundStyle(.white)
+                    Text("الآن · " + Fmt.condition(c.code)).mFont(12).foregroundStyle(Theme.heroText2)
+                    Text(Fmt.t(c.temp)).mFont(66, .light).monospacedDigit().foregroundStyle(.white)
                         .contentTransition(.numericText())
-                    Text("المحسوسة " + Fmt.t(c.feels)).font(.system(size: 13)).foregroundStyle(Theme.heroText2)
+                    Text("المحسوسة " + Fmt.t(c.feels)).mFont(13).foregroundStyle(Theme.heroText2)
                     if let y = yesterdayLine(f) {
-                        Text(y).font(.system(size: 12)).foregroundStyle(Color(white: 0.85))
+                        Text(y).mFont(12).foregroundStyle(Color(white: 0.85))
                             .padding(.horizontal, 10).padding(.vertical, 3).background(.white.opacity(0.1), in: Capsule())
                     }
                 }
@@ -187,12 +187,12 @@ struct NowView: View {
                 VStack(alignment: .trailing, spacing: 6) {
                     WxGlyph(code: c.code, day: c.isDay, dusty: dusty, size: 74, onDark: true)
                     if let d = f.today {
-                        Text("العظمى \(Fmt.t(d.tMax)) · الصغرى \(Fmt.t(d.tMin))").font(.system(size: 12)).foregroundStyle(Theme.heroText2)
+                        Text("العظمى \(Fmt.t(d.tMax)) · الصغرى \(Fmt.t(d.tMin))").mFont(12).foregroundStyle(Theme.heroText2)
                     }
                 }
             }
             if let n = normalLine(f) {
-                Text(n).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.gold)
+                Text(n).mFont(13, .medium).foregroundStyle(Theme.gold)
             }
             let curve = todayCurve(f)
             Sparkline(values: curve.values, color: Color(red: 0.65, green: 0.63, blue: 1), fill: true, dot: curve.dot).frame(height: 54)
@@ -209,7 +209,7 @@ struct NowView: View {
                         .fill(hasWarn ? Theme.red : (c.precip > 0.1 ? Theme.cyan : Theme.amber))
                         .frame(width: 7, height: 7)
                     Text(hasWarn ? "تنبيه جوي نشط" : (c.precip > 0.1 ? "هطول الآن" : "أجواء مغبّرة"))
-                        .font(.system(size: 11, weight: .semibold))
+                        .mFont(11, .semibold)
                         .foregroundStyle(.white)
                 }
                 .padding(.horizontal, 10)
@@ -298,9 +298,9 @@ struct NowView: View {
 
     private func actionLabel(_ t: String, _ icon: String) -> some View {
         VStack(spacing: 6) {
-            Image(systemName: icon).font(.system(size: 18)).frame(width: 46, height: 46)
+            Image(systemName: icon).mFont(18).frame(width: 46, height: 46)
                 .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            Text(t).font(.system(size: 11))
+            Text(t).mFont(11)
         }
         .foregroundStyle(Color(white: 0.9)).frame(maxWidth: .infinity)
     }
@@ -314,8 +314,8 @@ struct NowView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(spell == nil ? "الساعات الست القادمة" : "مطر قادم").font(.system(size: 12)).foregroundStyle(Theme.text2)
-                        Text(sentence).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                        Text(spell == nil ? "الساعات الست القادمة" : "مطر قادم").mFont(12).foregroundStyle(Theme.text2)
+                        Text(sentence).mFont(15, .semibold).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
                     }
                     Spacer()
                     if let s = spell { Chip(text: s.startMin <= 5 ? "الآن" : "يقترب") }
@@ -323,8 +323,8 @@ struct NowView: View {
                 if let s = spell { Steps(done: s.startMin <= 5 ? 2 : 1, labels: stepLabels(s)) }
                 if let sat = store.extra.satRain {
                     HStack(spacing: 6) {
-                        Image(systemName: "dot.radiowaves.up.forward").font(.system(size: 11))
-                        Text(sat ? "الأقمار الصناعية ترى مطراً فوقك الآن" : "الأقمار الصناعية لا ترى مطراً فوقك الآن").font(.system(size: 12))
+                        Image(systemName: "dot.radiowaves.up.forward").mFont(11)
+                        Text(sat ? "الأقمار الصناعية ترى مطراً فوقك الآن" : "الأقمار الصناعية لا ترى مطراً فوقك الآن").mFont(12)
                     }
                     .foregroundStyle(sat ? Theme.rainDeep : Theme.text2)
                 }
@@ -359,12 +359,12 @@ struct NowView: View {
 
     private func hourCell(_ h: Hour, first: Bool) -> some View {
         VStack(spacing: 6) {
-            Text(first ? "الآن" : Fmt.hour(h.time)).font(.system(size: 12)).foregroundStyle(Theme.text2)
+            Text(first ? "الآن" : Fmt.hour(h.time)).mFont(12).foregroundStyle(Theme.text2)
             WxGlyph(code: h.code, day: h.isDay, dusty: store.extra.dust(at: h.time) >= 2, size: 26)
-            Text(Fmt.t(h.temp)).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.text)
+            Text(Fmt.t(h.temp)).mFont(15, .medium).foregroundStyle(Theme.text)
             Capsule().fill(Theme.empty).frame(width: 6, height: 30)
                 .overlay(alignment: .bottom) { Capsule().fill(Theme.rain).frame(width: 6, height: 30 * h.prob / 100) }
-            Text("\(Int(h.prob))%").font(.system(size: 11)).foregroundStyle(h.prob >= 30 ? Theme.rainDeep : Theme.text2)
+            Text("\(Int(h.prob))%").mFont(11).foregroundStyle(h.prob >= 30 ? Theme.rainDeep : Theme.text2)
         }
         .frame(minWidth: 40)
         .accessibilityElement(children: .ignore)
@@ -410,13 +410,13 @@ struct NowView: View {
 
     private func tile(_ k: String, _ v: String, _ d: String, _ series: [Double], _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(k).font(.system(size: 12)).foregroundStyle(Theme.text2)
+            Text(k).mFont(12).foregroundStyle(Theme.text2)
             HStack(alignment: .bottom) {
-                Text(v).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
+                Text(v).mFont(18, .semibold).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 4)
                 Sparkline(values: series, color: color).frame(width: 52, height: 22)
             }
-            Text(d).font(.system(size: 11)).foregroundStyle(Theme.text2).lineLimit(1).minimumScaleFactor(0.8)
+            Text(d).mFont(11).foregroundStyle(Theme.text2).lineLimit(1).minimumScaleFactor(0.8)
         }
         .card(padding: 12, radius: 20)
         .accessibilityElement(children: .combine)
@@ -444,9 +444,9 @@ struct NowView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("أفضل وقت للخروج").font(.system(size: 12)).foregroundStyle(Theme.text2)
+                        Text("أفضل وقت للخروج").mFont(12).foregroundStyle(Theme.text2)
                         Text((Calendar.current.isDateInToday(start) ? "اليوم " : "غداً ") + Fmt.hour(start) + " – " + Fmt.hour(end))
-                            .font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+                            .mFont(17, .semibold).foregroundStyle(Theme.text)
                     }
                     Spacer()
                     Chip(text: label.text, fg: label.level == 2 ? Theme.green : Theme.accentText, bg: label.level == 2 ? Theme.green.opacity(0.12) : Theme.accentSoft)
@@ -454,8 +454,8 @@ struct NowView: View {
                 HStack(spacing: 8) {
                     ForEach(reasons.indices, id: \.self) { i in
                         VStack(spacing: 2) {
-                            Text(reasons[i].title).font(.system(size: 10)).foregroundStyle(Theme.text2)
-                            Text(reasons[i].value).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(reasons[i].title).mFont(10).foregroundStyle(Theme.text2)
+                            Text(reasons[i].value).mFont(12, .medium).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 6).background(Theme.card2, in: RoundedRectangle(cornerRadius: 10))
                     }
@@ -471,7 +471,7 @@ struct NowView: View {
         if let o = store.extra.observation {
             VStack(alignment: .leading, spacing: 10) {
                 CardTitle(title: "قراءة حقيقية من أقرب محطة", trailing: Fmt.ago(o.time))
-                Text("\(o.name) · \(Int(o.km.rounded())) كم").font(.system(size: 12)).foregroundStyle(Theme.text2)
+                Text("\(o.name) · \(Int(o.km.rounded())) كم").mFont(12).foregroundStyle(Theme.text2)
                 HStack(spacing: 8) {
                     obsCell("الحرارة", o.temp.map(Fmt.t) ?? "—", sub: "النموذج " + Fmt.t(f.current.temp))
                     obsCell("الرياح", o.windKmh.map { "\(Int($0.rounded())) كم/س" } ?? "—", sub: o.windDir.map(Fmt.dir) ?? "متغيرة")
@@ -484,9 +484,9 @@ struct NowView: View {
 
     private func obsCell(_ k: String, _ v: String, sub: String) -> some View {
         VStack(spacing: 3) {
-            Text(k).font(.system(size: 11)).foregroundStyle(Theme.text2)
-            Text(v).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
-            Text(sub).font(.system(size: 10)).foregroundStyle(Theme.text2).lineLimit(1).minimumScaleFactor(0.7)
+            Text(k).mFont(11).foregroundStyle(Theme.text2)
+            Text(v).mFont(15, .semibold).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
+            Text(sub).mFont(10).foregroundStyle(Theme.text2).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 8).background(Theme.card2, in: RoundedRectangle(cornerRadius: 12))
     }
@@ -499,7 +499,7 @@ struct NowView: View {
             VStack(alignment: .leading, spacing: 10) {
                 CardTitle(title: "الاحتمالات", trailing: "\(odds[0].members) سيناريو")
                 Text("من ٨ مجموعات عالمية بالوزن نفسه (منها ECMWF وAIFS وGoogle وNOAA): فرصة المطر، ونطاق العظمى المرجّح.")
-                    .font(.system(size: 11)).foregroundStyle(Theme.text2)
+                    .mFont(11).foregroundStyle(Theme.text2)
                 ForEach(odds) { d in oddsRow(d) }
             }
             .card()
@@ -508,15 +508,15 @@ struct NowView: View {
 
     private func oddsRow(_ d: OddsDay) -> some View {
         HStack(spacing: 10) {
-            Text(Fmt.weekday(d.date)).font(.system(size: 13)).foregroundStyle(Theme.text).frame(width: 58, alignment: .leading)
+            Text(Fmt.weekday(d.date)).mFont(13).foregroundStyle(Theme.text).frame(width: 58, alignment: .leading)
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.empty)
                 GeometryReader { g in Capsule().fill(Theme.rain).frame(width: max(4, g.size.width * d.rain)) }
             }
             .frame(height: 8).environment(\.layoutDirection, .leftToRight)
-            Text("مطر \(MuznCore.percent(d.rain))%").font(.system(size: 12, weight: .medium)).foregroundStyle(d.rain >= 0.3 ? Theme.rainDeep : Theme.text2)
+            Text("مطر \(MuznCore.percent(d.rain))%").mFont(12, .medium).foregroundStyle(d.rain >= 0.3 ? Theme.rainDeep : Theme.text2)
                 .frame(width: 66, alignment: .leading)
-            Text("\(Int(d.tLo.rounded()))–\(Int(d.tHi.rounded()))°").font(.system(size: 12)).foregroundStyle(Theme.text2).frame(width: 48)
+            Text("\(Int(d.tLo.rounded()))–\(Int(d.tHi.rounded()))°").mFont(12).foregroundStyle(Theme.text2).frame(width: 48)
         }
         .accessibilityElement(children: .combine)
     }
@@ -531,15 +531,15 @@ struct NowView: View {
             ForEach(ds) { d in
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(Fmt.weekday(d.date)).font(.system(size: 14)).foregroundStyle(Theme.text)
-                        Text(Fmt.hijriShort(d.date)).font(.system(size: 10)).foregroundStyle(Theme.text2).lineLimit(1)
+                        Text(Fmt.weekday(d.date)).mFont(14).foregroundStyle(Theme.text)
+                        Text(Fmt.hijriShort(d.date)).mFont(10).foregroundStyle(Theme.text2).lineLimit(1)
                     }
                     .frame(width: 80, alignment: .leading)
                     WxGlyph(code: d.code, size: 24)
-                    Text(d.prob >= 20 ? "\(Int(d.prob))%" : "").font(.system(size: 11)).foregroundStyle(Theme.rainDeep).frame(width: 32)
-                    Text(Fmt.t(d.tMin)).font(.system(size: 14)).foregroundStyle(Theme.text2).frame(width: 32)
+                    Text(d.prob >= 20 ? "\(Int(d.prob))%" : "").mFont(11).foregroundStyle(Theme.rainDeep).frame(width: 32)
+                    Text(Fmt.t(d.tMin)).mFont(14).foregroundStyle(Theme.text2).frame(width: 32)
                     RangeBar(lo: d.tMin, hi: d.tMax, minAll: lo, maxAll: hi)
-                    Text(Fmt.t(d.tMax)).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text).frame(width: 32)
+                    Text(Fmt.t(d.tMax)).mFont(14, .medium).foregroundStyle(Theme.text).frame(width: 32)
                 }
                 .frame(height: 46)
                 .accessibilityElement(children: .ignore)
@@ -555,14 +555,14 @@ struct NowView: View {
         let c = Calendar.current.dateComponents([.month, .day], from: Date())
         let s = MuznCore.season(month: c.month ?? 1, day: c.day ?? 1)
         return VStack(alignment: .leading, spacing: 6) {
-            Text(Fmt.longDate(Date()) + " · " + Fmt.hijri(Date())).font(.system(size: 12)).foregroundStyle(Theme.text2)
+            Text(Fmt.longDate(Date()) + " · " + Fmt.hijri(Date())).mFont(12).foregroundStyle(Theme.text2)
             HStack {
-                Text("نحن في " + s.season.name).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+                Text("نحن في " + s.season.name).mFont(17, .semibold).foregroundStyle(Theme.text)
                 Spacer()
                 Chip(text: "اليوم \(s.dayIndex) من \(s.season.days)", fg: Theme.accentText, bg: Theme.accentSoft)
             }
-            Text(s.season.note).font(.system(size: 13)).foregroundStyle(Theme.text2)
-            Text("يبدأ \(s.next.name) بعد \(s.daysToNext) يوماً · تقويم شعبي تقريبي").font(.system(size: 11)).foregroundStyle(Theme.text2)
+            Text(s.season.note).mFont(13).foregroundStyle(Theme.text2)
+            Text("يبدأ \(s.next.name) بعد \(s.daysToNext) يوماً · تقويم شعبي تقريبي").mFont(11).foregroundStyle(Theme.text2)
         }
         .card()
     }
@@ -574,10 +574,10 @@ struct NowView: View {
             Button { showModels = true } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("ثقة التوقع").font(.system(size: 12)).foregroundStyle(Theme.text2)
-                        Text(MuznCore.confidenceText(a.share)).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+                        Text("ثقة التوقع").mFont(12).foregroundStyle(Theme.text2)
+                        Text(MuznCore.confidenceText(a.share)).mFont(17, .semibold).foregroundStyle(Theme.text)
                         Text("\(agree) من \(runs.count) نماذج \(a.wet ? "تتوقع مطراً" : "لا تتوقع مطراً") خلال ٢٤ ساعة")
-                            .font(.system(size: 12)).foregroundStyle(Theme.text2)
+                            .mFont(12).foregroundStyle(Theme.text2)
                     }
                     Spacer()
                     Image(systemName: "chevron.left").foregroundStyle(Theme.text2)
@@ -591,9 +591,9 @@ struct NowView: View {
     private func footer(_ f: Forecast) -> some View {
         VStack(spacing: 6) {
             Link("الإنذارات الرسمية: المركز الوطني للأرصاد", destination: URL(string: "https://www.ncm.gov.sa/")!)
-                .font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.accentText)
+                .mFont(13, .medium).foregroundStyle(Theme.accentText)
             Text("آخر تحديث \(Fmt.ago(f.fetchedAt)) · Open-Meteo · CAMS · EUMETSAT · NCM · aviationweather.gov · GDACS")
-                .font(.system(size: 11)).foregroundStyle(Theme.text2)
+                .mFont(11).foregroundStyle(Theme.text2)
         }
         .frame(maxWidth: .infinity).padding(.top, 4)
     }

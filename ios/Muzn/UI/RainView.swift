@@ -9,9 +9,9 @@ struct RainView: View {
         ScrollView {
             VStack(spacing: 14) {
                 HStack {
-                    Text("تتبّع المطر").font(.system(size: 26, weight: .semibold)).foregroundStyle(Theme.text)
+                    Text("تتبّع المطر").mFont(26, .semibold).foregroundStyle(Theme.text)
                     Spacer()
-                    Text(store.selected.name).font(.system(size: 13)).foregroundStyle(Theme.text2).lineLimit(1)
+                    Text(store.selected.name).mFont(13).foregroundStyle(Theme.text2).lineLimit(1)
                 }
                 if let f = store.forecast {
                     chartCard(f)
@@ -46,12 +46,12 @@ struct RainView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(mode == 0 ? "المطر في الساعات الست القادمة" : "احتمال المطر خلال ٢٤ ساعة").font(.system(size: 12)).foregroundStyle(Theme.text2)
+                    Text(mode == 0 ? "المطر في الساعات الست القادمة" : "احتمال المطر خلال ٢٤ ساعة").mFont(12).foregroundStyle(Theme.text2)
                     Text(mode == 0 ? String(format: "%.1f مم", total) : "\(Int(values.max() ?? 0))%")
-                        .font(.system(size: 28, weight: .semibold)).foregroundStyle(Theme.text)
+                        .mFont(28, .semibold).foregroundStyle(Theme.text)
                     if let p = peak, (values[p]) > 0.05 {
                         let t = mode == 0 ? q[p].0 : probs[p].time
-                        Text((mode == 0 ? "أغزر لحظة " : "أعلى احتمال ") + Fmt.clock(t)).font(.system(size: 12)).foregroundStyle(Theme.rainDeep)
+                        Text((mode == 0 ? "أغزر لحظة " : "أعلى احتمال ") + Fmt.clock(t)).mFont(12).foregroundStyle(Theme.rainDeep)
                     }
                 }
                 Spacer()
@@ -66,7 +66,7 @@ struct RainView: View {
                 Spacer()
                 Text(mode == 0 ? "+٦ س" : "+٢٤ س")
             }
-            .font(.system(size: 11)).foregroundStyle(Theme.text2)
+            .mFont(11).foregroundStyle(Theme.text2)
             .environment(\.layoutDirection, .leftToRight)
         }
         .card(padding: 16)
@@ -101,16 +101,16 @@ struct RainView: View {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(spacing: 0) {
                         Circle().fill(st[i].done ? Theme.hero : Theme.empty).frame(width: 22, height: 22)
-                            .overlay { if st[i].done { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white) } }
+                            .overlay { if st[i].done { Image(systemName: "checkmark").mFont(10, .bold).foregroundStyle(.white) } }
                         if i < st.count - 1 { Rectangle().fill(st[i].done && st[i + 1].done ? Theme.hero : Theme.empty).frame(width: 2).frame(minHeight: 22) }
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         HStack {
-                            Text(st[i].title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text)
+                            Text(st[i].title).mFont(14, .semibold).foregroundStyle(Theme.text)
                             Spacer()
-                            Text(st[i].time).font(.system(size: 12)).foregroundStyle(Theme.text2)
+                            Text(st[i].time).mFont(12).foregroundStyle(Theme.text2)
                         }
-                        Text(st[i].detail).font(.system(size: 12)).foregroundStyle(Theme.text2)
+                        Text(st[i].detail).mFont(12).foregroundStyle(Theme.text2)
                     }
                     .padding(.bottom, 12)
                 }
@@ -138,7 +138,7 @@ struct RainView: View {
                     Spacer()
                     Text(rows[i].1).fontWeight(.semibold).foregroundStyle(rows[i].2)
                 }
-                .font(.system(size: 13)).frame(height: 42)
+                .mFont(13).frame(height: 42)
                 if i < rows.count - 1 { Divider().overlay(Theme.card2) }
             }
         }
@@ -153,7 +153,7 @@ struct RainView: View {
         } label: {
             Label(store.settings.alerts && store.settings.rain ? "تنبيه المطر مفعّل" : "نبّهني عند اقتراب المطر",
                   systemImage: store.settings.alerts && store.settings.rain ? "bell.fill" : "bell")
-                .font(.system(size: 15, weight: .medium)).frame(maxWidth: .infinity).frame(height: 52)
+                .mFont(15, .medium).frame(maxWidth: .infinity).frame(height: 52)
                 .foregroundStyle(.white).background(Theme.hero, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -167,7 +167,7 @@ struct RainView: View {
                     pastCell("آخر ٢٤ ساعة", d)
                     pastCell("آخر ٧ أيام", w)
                 }
-                Text("تقدير من تحليل النموذج لموقعك، وليس قياس محطة.").font(.system(size: 11)).foregroundStyle(Theme.text2)
+                Text("تقدير من تحليل النموذج لموقعك، وليس قياس محطة.").mFont(11).foregroundStyle(Theme.text2)
             }
             .card()
         }
@@ -175,8 +175,8 @@ struct RainView: View {
 
     private func pastCell(_ k: String, _ v: Double) -> some View {
         VStack(spacing: 3) {
-            Text(k).font(.system(size: 11)).foregroundStyle(Theme.text2)
-            Text(v < 0.1 ? "لا شيء" : String(format: "%.1f مم", v)).font(.system(size: 17, weight: .semibold)).foregroundStyle(v >= 0.1 ? Theme.rainDeep : Theme.text)
+            Text(k).mFont(11).foregroundStyle(Theme.text2)
+            Text(v < 0.1 ? "لا شيء" : String(format: "%.1f مم", v)).mFont(17, .semibold).foregroundStyle(v >= 0.1 ? Theme.rainDeep : Theme.text)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 10).background(Theme.card2, in: RoundedRectangle(cornerRadius: 12))
     }

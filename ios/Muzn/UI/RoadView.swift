@@ -43,10 +43,10 @@ struct RoadView: View {
                 VStack(spacing: 14) {
                     pickers
                     if loading { ProgressView().padding(30) }
-                    else if failed { Text("تعذّر جلب الطريق أو الطقس. جرّب لاحقاً.").font(.system(size: 14)).foregroundStyle(Theme.text2).padding(20) }
+                    else if failed { Text("تعذّر جلب الطريق أو الطقس. جرّب لاحقاً.").mFont(14).foregroundStyle(Theme.text2).padding(20) }
                     else if !points.isEmpty { result }
                     Text("المسار من OSRM (OpenStreetMap) والطقس من Open-Meteo. التوقيت تقديري بسرعة الطريق المعتادة.")
-                        .font(.system(size: 11)).foregroundStyle(Theme.text2)
+                        .mFont(11).foregroundStyle(Theme.text2)
                 }
                 .padding(16)
             }
@@ -62,19 +62,19 @@ struct RoadView: View {
     private var pickers: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("من").font(.system(size: 12)).foregroundStyle(Theme.text2)
+                Text("من").mFont(12).foregroundStyle(Theme.text2)
                 Spacer()
                 Menu {
                     ForEach(store.allPlaces) { p in Button(p.name) { origin = p } }
                 } label: {
-                    Label(from.name, systemImage: "mappin").font(.system(size: 14, weight: .medium)).lineLimit(1)
+                    Label(from.name, systemImage: "mappin").mFont(14, .medium).lineLimit(1)
                 }
             }
             Divider().overlay(Theme.card2)
-            Text("إلى").font(.system(size: 12)).foregroundStyle(Theme.text2)
+            Text("إلى").mFont(12).foregroundStyle(Theme.text2)
             if let d = dest {
                 HStack {
-                    Label(d.name, systemImage: "flag.checkered").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                    Label(d.name, systemImage: "flag.checkered").mFont(14, .semibold).foregroundStyle(Theme.text).lineLimit(1)
                     Spacer()
                     Button { dest = nil; points = []; route = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.text2) }.buttonStyle(.plain)
                 }
@@ -92,7 +92,7 @@ struct RoadView: View {
                     }
                 ForEach(found.prefix(5)) { p in
                     Button { dest = p; found = []; query = "" } label: {
-                        Text(p.name).font(.system(size: 13)).foregroundStyle(Theme.text).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
+                        Text(p.name).mFont(13).foregroundStyle(Theme.text).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
                     }
                     .buttonStyle(.plain)
                 }
@@ -107,10 +107,10 @@ struct RoadView: View {
                 }
             }
             Divider().overlay(Theme.card2)
-            Text("وقت الانطلاق").font(.system(size: 12)).foregroundStyle(Theme.text2)
+            Text("وقت الانطلاق").mFont(12).foregroundStyle(Theme.text2)
             Segmented(items: ["الآن", "بعد ساعة", "بعد ٣ ساعات", "غداً ٦ ص"], selection: $startChoice)
             Button { go() } label: {
-                Text("اعرض طقس الطريق").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                Text("اعرض طقس الطريق").mFont(15, .semibold).foregroundStyle(.white)
                     .frame(maxWidth: .infinity).padding(.vertical, 12).background(dest == nil ? Theme.text2 : Theme.accent, in: Capsule())
             }
             .buttonStyle(.plain).disabled(dest == nil || loading)
@@ -143,18 +143,18 @@ struct RoadView: View {
         return VStack(alignment: .leading, spacing: 8) {
             CardTitle(title: "الأودية على المسار", trailing: "\(crossings.count) وادٍ")
             if risky.isEmpty {
-                Text("يعبر المسار \(crossings.count) من الأودية، ولا جريان متوقع فيها خلال ٢٤ ساعة.").font(.system(size: 13)).foregroundStyle(Theme.text2)
+                Text("يعبر المسار \(crossings.count) من الأودية، ولا جريان متوقع فيها خلال ٢٤ ساعة.").mFont(13).foregroundStyle(Theme.text2)
             } else {
                 ForEach(risky, id: \.self) { w in
                     HStack(spacing: 10) {
                         Circle().fill(colors[min(3, w.level)]).frame(width: 10, height: 10)
-                        Text(w.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
+                        Text(w.name).mFont(13, .medium).foregroundStyle(Theme.text).lineLimit(1)
                         Spacer()
-                        Text("الكيلو \(Int(w.km.rounded())) · \(names[min(3, w.level)])").font(.system(size: 12)).foregroundStyle(Theme.text2)
+                        Text("الكيلو \(Int(w.km.rounded())) · \(names[min(3, w.level)])").mFont(12).foregroundStyle(Theme.text2)
                     }
                     .accessibilityElement(children: .combine)
                 }
-                Text("لا تعبر الأودية أثناء الجريان، وابحث عن طريق بديل.").font(.system(size: 11)).foregroundStyle(Theme.text2)
+                Text("لا تعبر الأودية أثناء الجريان، وابحث عن طريق بديل.").mFont(11).foregroundStyle(Theme.text2)
             }
         }
         .card(border: risky.contains { $0.level >= 2 } ? Theme.red.opacity(0.6) : nil)
@@ -168,9 +168,9 @@ struct RoadView: View {
         return VStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
                 if let r = route {
-                    Text("\(Int(r.km.rounded())) كم · نحو \(durationText(r.seconds))").font(.system(size: 12)).foregroundStyle(Theme.heroText2)
+                    Text("\(Int(r.km.rounded())) كم · نحو \(durationText(r.seconds))").mFont(12).foregroundStyle(Theme.heroText2)
                 }
-                Text(summary).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
+                Text(summary).mFont(16, .semibold).foregroundStyle(.white)
             }
             .padding(18).frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.hero, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -179,7 +179,7 @@ struct RoadView: View {
             if tripStart.timeIntervalSinceNow < 30 * 60, let d = dest {
                 Button { WxLive.startTrip(to: d.name, points: points); tracking = true } label: {
                     Label(tracking ? "الرحلة على شاشة القفل" : "تتبّع الرحلة على شاشة القفل", systemImage: tracking ? "checkmark.circle.fill" : "car.fill")
-                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                        .mFont(15, .semibold).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).padding(.vertical, 12).background(Theme.accent, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -189,14 +189,14 @@ struct RoadView: View {
                     HStack(spacing: 10) {
                         Circle().fill(color(p.level)).frame(width: 12, height: 12)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(p.km < 1 ? "الانطلاق" : "الكيلو \(Int(p.km.rounded()))").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
-                            Text(p.reasons.isEmpty ? "لا تقلبات متوقعة" : p.reasons.joined(separator: " · ")).font(.system(size: 11))
+                            Text(p.km < 1 ? "الانطلاق" : "الكيلو \(Int(p.km.rounded()))").mFont(13, .semibold).foregroundStyle(Theme.text)
+                            Text(p.reasons.isEmpty ? "لا تقلبات متوقعة" : p.reasons.joined(separator: " · ")).mFont(11)
                                 .foregroundStyle(p.level >= 2 ? color(p.level) : Theme.text2)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 1) {
-                            Text(Fmt.clock(p.eta)).font(.system(size: 13)).foregroundStyle(Theme.text)
-                            Text(Fmt.t(p.temp)).font(.system(size: 11)).foregroundStyle(Theme.text2)
+                            Text(Fmt.clock(p.eta)).mFont(13).foregroundStyle(Theme.text)
+                            Text(Fmt.t(p.temp)).mFont(11).foregroundStyle(Theme.text2)
                         }
                     }
                     .frame(height: 46)

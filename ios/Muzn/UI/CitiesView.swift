@@ -71,17 +71,17 @@ struct CitiesView: View {
                     .frame(width: 42, height: 42).background(Theme.card2, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
-                        if p.isGPS { Image(systemName: "location.fill").font(.system(size: 10)) }
-                        Text(p.name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                        if p.isGPS { Image(systemName: "location.fill").mFont(10) }
+                        Text(p.name).mFont(15, .semibold).lineLimit(1)
                     }
                     .foregroundStyle(Theme.text)
-                    Text(sub(b)).font(.system(size: 12)).foregroundStyle(b?.rainSoon == true ? Theme.rainDeep : Theme.text2).lineLimit(1)
+                    Text(sub(b)).mFont(12).foregroundStyle(b?.rainSoon == true ? Theme.rainDeep : Theme.text2).lineLimit(1)
                 }
                 Spacer(minLength: 6)
                 if let b, b.next.count > 2 { Sparkline(values: b.next, color: b.rainSoon ? Theme.cyan : Theme.accent).frame(width: 52, height: 22) }
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(b.map { Fmt.t($0.temp) } ?? "—").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
-                    if let b, let y = b.yMax { Text(diff(b.tMax - y)).font(.system(size: 11)).foregroundStyle(b.tMax >= y ? Theme.orange : Theme.rainDeep) }
+                    Text(b.map { Fmt.t($0.temp) } ?? "—").mFont(18, .semibold).foregroundStyle(Theme.text)
+                    if let b, let y = b.yMax { Text(diff(b.tMax - y)).mFont(11).foregroundStyle(b.tMax >= y ? Theme.orange : Theme.rainDeep) }
                 }
                 .frame(minWidth: 52, alignment: .trailing)
             }

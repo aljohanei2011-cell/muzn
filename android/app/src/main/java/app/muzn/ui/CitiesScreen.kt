@@ -79,7 +79,7 @@ fun CitiesScreen(onOpen: () -> Unit, onLocate: () -> Unit) {
                     BasicTextField(query, { query = it }, Modifier.fillMaxWidth().semantics { contentDescription = "ابحث عن مدينة أو حي" }, singleLine = true,
                         textStyle = TextStyle(color = T.text, fontSize = 14.sp), cursorBrush = SolidColor(T.accent))
                 }
-                if (query.isNotEmpty()) Icon(Ico.close, "مسح", Modifier.size(18.dp).clickable { query = "" }, tint = T.text2)
+                if (query.isNotEmpty()) Icon(Ico.close, "مسح", Modifier.clip(CircleShape).clickable(role = Role.Button) { query = "" }.padding(15.dp).size(18.dp), tint = T.text2)
             }
         }
         if (query.isNotEmpty()) {
@@ -115,7 +115,7 @@ private fun CityRow(p: Place, onOpen: () -> Unit) {
                 Txt(if (n == 0) "كأمس" else if (d > 0) "↑ $n° عن أمس" else "↓ $n° عن أمس", 11, if (d >= 0) T.orange else T.rainDeep)
             }
         }
-        if (!p.isGps && Store.places.size > 1) Icon(Ico.trash, "حذف ${p.name}", Modifier.size(18.dp).clickable(role = Role.Button) { Store.remove(p) }, tint = T.text2)
+        if (!p.isGps && Store.places.size > 1) Icon(Ico.trash, "حذف ${p.name}", Modifier.clip(CircleShape).clickable(role = Role.Button) { Store.remove(p) }.padding(15.dp).size(18.dp), tint = T.text2)
     }
 }
 

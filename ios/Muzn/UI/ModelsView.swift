@@ -35,7 +35,7 @@ struct ModelsView: View {
                     rankCard
                     missingCard
                     Text("البيانات من Open-Meteo. الاحتمالات من ٨ مجموعات سيناريوهات. المطر متفرق ولا يصلح أن يُقاس بمحطة واحدة، فترتيبه تقريبي.")
-                        .font(.system(size: 11)).foregroundStyle(Theme.text2)
+                        .mFont(11).foregroundStyle(Theme.text2)
                 }
                 .padding(16)
             }
@@ -72,18 +72,18 @@ struct ModelsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     HStack(spacing: 6) {
-                        Image(systemName: "sparkles").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.cyan)
-                        Text("خلاصة توافق النماذج").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.cyan)
+                        Image(systemName: "sparkles").mFont(13, .semibold).foregroundStyle(Theme.cyan)
+                        Text("خلاصة توافق النماذج").mFont(12, .semibold).foregroundStyle(Theme.cyan)
                     }
                     Spacer()
                     Text("ثقة " + MuznCore.confidenceText(a.share))
-                        .font(.system(size: 11, weight: .bold))
+                        .mFont(11, .bold)
                         .padding(.horizontal, 10).padding(.vertical, 4)
                         .background(.white.opacity(0.14), in: Capsule())
                         .foregroundStyle(.white)
                 }
                 Text(summary)
-                    .font(.system(size: 15, weight: .medium))
+                    .mFont(15, .medium)
                     .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
                 GeometryReader { g in
@@ -136,7 +136,7 @@ struct ModelsView: View {
                 }
                 Text(scores.temp.isEmpty ? "أوزان متساوية لأن سجل الدقة غير متاح الآن."
                      : "كل نموذج يُحسب بوزن يتبع دقته في موقعك" + (bestName.map { "؛ الأدق الآن: " + $0 } ?? "") + ".")
-                    .font(.system(size: 11)).foregroundStyle(Theme.text2)
+                    .mFont(11).foregroundStyle(Theme.text2)
             }
             .card(padding: 16)
         }
@@ -149,8 +149,8 @@ struct ModelsView: View {
 
     private func stat(_ k: String, _ v: String) -> some View {
         VStack(spacing: 2) {
-            Text(v).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
-            Text(k).font(.system(size: 10)).foregroundStyle(Theme.text2)
+            Text(v).mFont(15, .semibold).foregroundStyle(Theme.text)
+            Text(k).mFont(10).foregroundStyle(Theme.text2)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 8).background(Theme.card2, in: RoundedRectangle(cornerRadius: 10))
     }
@@ -210,7 +210,7 @@ struct ModelsView: View {
             HStack(spacing: 6) {
                 ForEach(ModelMetric.allCases, id: \.self) { m in
                     Button { withAnimation(.easeOut(duration: 0.2)) { metric = m } } label: {
-                        Text(m.title).font(.system(size: 12, weight: .medium))
+                        Text(m.title).mFont(12, .medium)
                             .padding(.horizontal, 12).padding(.vertical, 7)
                             .foregroundStyle(metric == m ? Color.white : Theme.text2)
                             .background(metric == m ? Theme.accent : Theme.card2, in: Capsule())
@@ -250,13 +250,13 @@ struct ModelsView: View {
                 key(Theme.green, "المدمج")
                 key(Theme.accent, "ECMWF")
             }
-            Text(summary).font(.system(size: 13)).foregroundStyle(Theme.text)
+            Text(summary).mFont(13).foregroundStyle(Theme.text)
         }
         .card(padding: 16)
     }
 
     private func key(_ c: Color, _ t: String) -> some View {
-        HStack(spacing: 4) { RoundedRectangle(cornerRadius: 2).fill(c).frame(width: 14, height: 6); Text(t).font(.system(size: 11)).foregroundStyle(Theme.text2) }
+        HStack(spacing: 4) { RoundedRectangle(cornerRadius: 2).fill(c).frame(width: 14, height: 6); Text(t).mFont(11).foregroundStyle(Theme.text2) }
     }
 
 
@@ -269,15 +269,15 @@ struct ModelsView: View {
                 CardTitle(title: "مقارنة حرارية سريعة", trailing: "كل ٣ ساعات")
                 VStack(spacing: 6) {
                     HStack(spacing: 4) {
-                        Text("النموذج").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.text2).frame(width: 68, alignment: .leading)
+                        Text("النموذج").mFont(10, .semibold).foregroundStyle(Theme.text2).frame(width: 68, alignment: .leading)
                         ForEach(stepIndices, id: \.self) { idx in
-                            Text(Fmt.hour(first.times[idx])).font(.system(size: 9)).foregroundStyle(Theme.text2).frame(maxWidth: .infinity)
+                            Text(Fmt.hour(first.times[idx])).mFont(9).foregroundStyle(Theme.text2).frame(maxWidth: .infinity)
                         }
                     }
                     ForEach(topModels) { m in
                         HStack(spacing: 4) {
                             Text(m.name.components(separatedBy: " ").first ?? m.name)
-                                .font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
+                                .mFont(11, .medium).foregroundStyle(Theme.text).lineLimit(1)
                                 .frame(width: 68, alignment: .leading)
                             ForEach(stepIndices, id: \.self) { idx in
                                 let val = m.v(metric.key)[safe: idx] ?? nil
@@ -336,7 +336,7 @@ struct ModelsView: View {
                 CardTitle(title: "الثقة لكل يوم", trailing: "١٠ أيام")
                 ForEach(rows) { row in
                     HStack(spacing: 8) {
-                        Text(Fmt.weekday(row.date)).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.text).frame(width: 64, alignment: .leading)
+                        Text(Fmt.weekday(row.date)).mFont(12, .medium).foregroundStyle(Theme.text).frame(width: 64, alignment: .leading)
                         if let c = row.c {
                             GeometryReader { g in
                                 ZStack(alignment: .leading) {
@@ -346,19 +346,19 @@ struct ModelsView: View {
                                 }
                             }
                             .frame(height: 6)
-                            Image(systemName: c.wet ? "cloud.rain.fill" : "sun.max.fill").font(.system(size: 11))
+                            Image(systemName: c.wet ? "cloud.rain.fill" : "sun.max.fill").mFont(11)
                                 .foregroundStyle(c.wet ? Theme.rainDeep : Theme.amber).frame(width: 16)
-                            Text("\(Int(c.tMaxLo.rounded()))–\(Int(c.tMaxHi.rounded()))°").font(.system(size: 11)).foregroundStyle(Theme.text2)
+                            Text("\(Int(c.tMaxLo.rounded()))–\(Int(c.tMaxHi.rounded()))°").mFont(11).foregroundStyle(Theme.text2)
                                 .frame(width: 52, alignment: .trailing)
                         } else {
-                            Text("لا تكفي النماذج").font(.system(size: 11)).foregroundStyle(Theme.text2)
+                            Text("لا تكفي النماذج").mFont(11).foregroundStyle(Theme.text2)
                             Spacer()
                         }
                     }
                     .frame(height: 24)
                 }
                 Text("الشريط يطول كلما اتفقت النماذج على المطر أو الجفاف. بعد نحو ٥ أيام تقصر بعض النماذج فيقل عددها.")
-                    .font(.system(size: 10)).foregroundStyle(Theme.text2)
+                    .mFont(10).foregroundStyle(Theme.text2)
             }
             .card(padding: 16)
         }
@@ -372,21 +372,21 @@ struct ModelsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 CardTitle(title: "احتمالات المطر", trailing: "\(ens[0].members) سيناريو")
                 if wet.isEmpty {
-                    Text("لا مطر مؤثر في أي من السيناريوهات الـ \(ens[0].members) خلال ١٠ أيام.").font(.system(size: 13)).foregroundStyle(Theme.text)
+                    Text("لا مطر مؤثر في أي من السيناريوهات الـ \(ens[0].members) خلال ١٠ أيام.").mFont(13).foregroundStyle(Theme.text)
                 }
                 ForEach(wet.prefix(6)) { d in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(Fmt.weekday(d.date) + " " + Fmt.dayMonth(d.date)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text)
+                        Text(Fmt.weekday(d.date) + " " + Fmt.dayMonth(d.date)).mFont(12, .semibold).foregroundStyle(Theme.text)
                         HStack(spacing: 6) {
                             chip("٢ مم", d.p2); chip("٥ مم", d.p5); chip("١٠ مم", d.p10)
                         }
                         Text(String(format: "الأفضل %.1f مم · المعتاد %.1f · الأسوأ %.1f مم", d.rainLo, d.rainMid, d.rainHi))
-                            .font(.system(size: 11)).foregroundStyle(Theme.text2)
+                            .mFont(11).foregroundStyle(Theme.text2)
                     }
                     .padding(.vertical, 2)
                 }
                 Text("من ٨ مجموعات (ECMWF وAIFS وGoogle WeatherNext 2 وGEFS وAIGEFS وICON وGEM والبريطاني)، ولكل مجموعة الوزن نفسه في النسب. الأسوأ والأفضل: أعلى وأدنى ١٠٪ من السيناريوهات.")
-                    .font(.system(size: 10)).foregroundStyle(Theme.text2)
+                    .mFont(10).foregroundStyle(Theme.text2)
             }
             .card(padding: 16)
         }
@@ -402,18 +402,18 @@ struct ModelsView: View {
         if let r = revisions {
             VStack(alignment: .leading, spacing: 8) {
                 CardTitle(title: "لماذا تغيّر التوقع؟")
-                Text(WxCore.revisionSentence(rain: r.rain, tmax: r.tmax, ar: true)).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text)
+                Text(WxCore.revisionSentence(rain: r.rain, tmax: r.tmax, ar: true)).mFont(14, .medium).foregroundStyle(Theme.text)
                 HStack(spacing: 6) {
                     ForEach(0..<4, id: \.self) { i in
                         VStack(spacing: 2) {
-                            Text(["قبل ٣ أيام", "قبل يومين", "أمس", "اليوم"][i]).font(.system(size: 10)).foregroundStyle(Theme.text2)
-                            Text(String(format: "%.1f مم", r.rain[i])).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.rainDeep)
-                            Text(Fmt.t(r.tmax[i])).font(.system(size: 12)).foregroundStyle(Theme.text)
+                            Text(["قبل ٣ أيام", "قبل يومين", "أمس", "اليوم"][i]).mFont(10).foregroundStyle(Theme.text2)
+                            Text(String(format: "%.1f مم", r.rain[i])).mFont(12, .semibold).foregroundStyle(Theme.rainDeep)
+                            Text(Fmt.t(r.tmax[i])).mFont(12).foregroundStyle(Theme.text)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 6).background(Theme.card2, in: RoundedRectangle(cornerRadius: 10))
                     }
                 }
-                Text("توقع الـ ٢٤ ساعة القادمة كما صدر في كل يوم (ECMWF المدمج).").font(.system(size: 11)).foregroundStyle(Theme.text2)
+                Text("توقع الـ ٢٤ ساعة القادمة كما صدر في كل يوم (ECMWF المدمج).").mFont(11).foregroundStyle(Theme.text2)
             }
             .card(padding: 16)
         }
@@ -453,7 +453,7 @@ struct ModelsView: View {
             Segmented(items: ["الأفضل لك", "الحرارة", "المطر", "الرياح"], selection: $rankMode)
             Text(rankMode == 2 ? "متوسط خطأ المطر كل ساعة مقارنة بـ ERA5. المطر متفرق فلا يصلح قياسه بنقطة واحدة."
                  : "متوسط خطأ توقع اليوم التالي مقارنة بقياس \(scores.tempSource == "METAR" ? "محطة المطار (METAR)" : "ERA5").")
-                .font(.system(size: 11)).foregroundStyle(Theme.text2)
+                .mFont(11).foregroundStyle(Theme.text2)
             if loadingScores { ProgressView().frame(maxWidth: .infinity) }
             ForEach(Array(order.enumerated()), id: \.element.id) { i, item in
                 modelRow(item.run, rank: item.key == nil ? nil : i + 1, key: item.key)
@@ -470,18 +470,18 @@ struct ModelsView: View {
             } label: {
                 HStack {
                     if let n = rank {
-                        Text("\(n)").font(.system(size: 11, weight: .bold)).foregroundStyle(n == 1 ? Color.white : Theme.text2)
+                        Text("\(n)").mFont(11, .bold).foregroundStyle(n == 1 ? Color.white : Theme.text2)
                             .frame(width: 22, height: 22).background(n == 1 ? Theme.accent : Theme.card2, in: Circle())
                     }
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(r.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text)
-                        Text(r.org).font(.system(size: 11)).foregroundStyle(Theme.text2)
+                        Text(r.name).mFont(14, .semibold).foregroundStyle(Theme.text)
+                        Text(r.org).mFont(11).foregroundStyle(Theme.text2)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 1) {
-                        if let k = key { Text(keyText(k)).font(.system(size: 13, weight: .semibold)).foregroundStyle(rank == 1 ? Theme.green : Theme.text) }
+                        if let k = key { Text(keyText(k)).mFont(13, .semibold).foregroundStyle(rank == 1 ? Theme.green : Theme.text) }
                         Text(String(format: "%.1f مم", r.rain24) + (r.start.map { " · يبدأ " + Fmt.weekday($0) + " " + Fmt.hour($0) } ?? " · جاف"))
-                            .font(.system(size: 11)).foregroundStyle(Theme.text2)
+                            .mFont(11).foregroundStyle(Theme.text2)
                     }
                 }
                 .frame(height: 50)
@@ -495,12 +495,12 @@ struct ModelsView: View {
 
     @ViewBuilder private func info(_ id: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            if let f = ModelsService.facts[id] { Text("الدقة المكانية: " + f.res).font(.system(size: 12)).foregroundStyle(Theme.text) }
+            if let f = ModelsService.facts[id] { Text("الدقة المكانية: " + f.res).mFont(12).foregroundStyle(Theme.text) }
             if let m = metas[id] {
-                if let n = m.perDay { Text("يُحدَّث \(n) مرات يومياً").font(.system(size: 12)).foregroundStyle(Theme.text) }
-                if let d = m.lastRun { Text("آخر تشغيل: " + Fmt.agoLong(d)).font(.system(size: 12)).foregroundStyle(stale(d) ? Theme.red : Theme.text) }
+                if let n = m.perDay { Text("يُحدَّث \(n) مرات يومياً").mFont(12).foregroundStyle(Theme.text) }
+                if let d = m.lastRun { Text("آخر تشغيل: " + Fmt.agoLong(d)).mFont(12).foregroundStyle(stale(d) ? Theme.red : Theme.text) }
             } else {
-                Text("جارٍ جلب آخر تشغيل…").font(.system(size: 12)).foregroundStyle(Theme.text2)
+                Text("جارٍ جلب آخر تشغيل…").mFont(12).foregroundStyle(Theme.text2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -515,12 +515,12 @@ struct ModelsView: View {
                 CardTitle(title: "نماذج بلا بيانات")
                 ForEach(Array(missing.enumerated()), id: \.offset) { _, m in
                     HStack {
-                        Text(m.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text)
+                        Text(m.name).mFont(13, .medium).foregroundStyle(Theme.text)
                         Spacer()
-                        Text(deadText(m.id)).font(.system(size: 11)).foregroundStyle(Theme.text2)
+                        Text(deadText(m.id)).mFont(11).foregroundStyle(Theme.text2)
                     }
                 }
-                Text("هذه النماذج لا تعيد قيماً لموقعك عند Open-Meteo، فلا تدخل في المقارنة ولا في المدمج.").font(.system(size: 10)).foregroundStyle(Theme.text2)
+                Text("هذه النماذج لا تعيد قيماً لموقعك عند Open-Meteo، فلا تدخل في المقارنة ولا في المدمج.").mFont(10).foregroundStyle(Theme.text2)
             }
             .card(padding: 16)
         }
