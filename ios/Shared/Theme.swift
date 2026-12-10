@@ -87,7 +87,7 @@ extension View {
     func card(padding: CGFloat = 16, radius: CGFloat = 26, border: Color? = nil) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .background(Theme.card.opacity(0.92), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .stroke(border ?? Theme.line.opacity(0.6), lineWidth: border != nil ? 1.5 : 0.8)

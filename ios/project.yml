@@ -6,8 +6,8 @@ options:
   developmentLanguage: ar
 settings:
   base:
-    MARKETING_VERSION: "2.3"
-    CURRENT_PROJECT_VERSION: "12"
+    MARKETING_VERSION: "2.4"
+    CURRENT_PROJECT_VERSION: "13"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     SWIFT_OPTIMIZATION_LEVEL: "-O"

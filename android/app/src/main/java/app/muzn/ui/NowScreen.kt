@@ -160,7 +160,7 @@ private fun Hero(f: Forecast, onTab: (Int) -> Unit, onModels: () -> Unit) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Txt("الآن · " + Fmt.condition(c.code), 12, T.heroText2)
-                Txt(Fmt.t(c.temp), 78, Color.White, FontWeight.SemiBold)
+                Txt(Fmt.t(c.temp), 104, Color.White, FontWeight.Bold)
                 Txt("المحسوسة " + Fmt.t(c.feels), 13, T.heroText2)
                 y?.let { Txt(MuznCore.yesterdaySentence(c.temp, it.temp), 12, Color(0xFFD9DCE5), modifier = Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).padding(horizontal = 10.dp, vertical = 3.dp)) }
             }

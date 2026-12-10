@@ -127,7 +127,7 @@ struct WidgetBody: View {
                     .environment(\.layoutDirection, .leftToRight)
             }
         } else {
-            Text(Fmt.t(e.temp)).font(.system(size: 48, weight: .semibold)).foregroundStyle(.white)
+            Text(Fmt.t(e.temp)).font(.system(size: 56, weight: .bold)).foregroundStyle(.white)
         }
     }
 

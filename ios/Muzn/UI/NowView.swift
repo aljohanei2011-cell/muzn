@@ -25,7 +25,13 @@ struct NowView: View {
         }
         .scrollIndicators(.hidden)
         .refreshable { await store.refresh(force: true) }
-        .background(Theme.bg)
+        .background {
+            // 2.4: the whole screen is sky, not a grey page with one coloured card.
+            if let f = store.forecast {
+                Theme.skyGradient(code: f.current.code, isDay: f.current.isDay).opacity(0.92)
+                    .ignoresSafeArea()
+            } else { Theme.bg.ignoresSafeArea() }
+        }
         .sheet(isPresented: $showSettings) { SettingsView().environmentObject(store) }
         .sheet(isPresented: $showModels) { ModelsView().environmentObject(store) }
         .sheet(isPresented: $showRoad) { RoadView().environmentObject(store) }
@@ -124,12 +130,12 @@ struct NowView: View {
                 .accessibilityHidden(true)
             Button { tab = 3 } label: {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(greeting).mFont(12).foregroundStyle(Theme.text2)
+                    Text(greeting).mFont(13).foregroundStyle(.white.opacity(0.75))
                     HStack(spacing: 4) {
                         Image(systemName: store.selected.isGPS ? "location.fill" : "mappin").mFont(11)
                         Text(store.selected.name).mFont(16, .semibold).lineLimit(1)
                     }
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(.white)
                 }
             }
             .buttonStyle(.plain)
@@ -175,7 +181,7 @@ struct NowView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("الآن · " + Fmt.condition(c.code)).mFont(12).foregroundStyle(Theme.heroText2)
-                    Text(Fmt.t(c.temp)).mFont(78, .semibold).monospacedDigit().foregroundStyle(.white)
+                    Text(Fmt.t(c.temp)).mFont(104, .bold).monospacedDigit().foregroundStyle(.white)
                         .contentTransition(.numericText())
                     Text("المحسوسة " + Fmt.t(c.feels)).mFont(13).foregroundStyle(Theme.heroText2)
                     if let y = yesterdayLine(f) {
@@ -185,7 +191,7 @@ struct NowView: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 6) {
-                    WxGlyph(code: c.code, day: c.isDay, dusty: dusty, size: 88, onDark: true)
+                    WxGlyph(code: c.code, day: c.isDay, dusty: dusty, size: 110, onDark: true)
                     if let d = f.today {
                         Text("العظمى \(Fmt.t(d.tMax)) · الصغرى \(Fmt.t(d.tMin))").mFont(12).foregroundStyle(Theme.heroText2)
                     }
@@ -195,11 +201,12 @@ struct NowView: View {
                 Text(n).mFont(13, .medium).foregroundStyle(Theme.gold)
             }
             let curve = todayCurve(f)
-            Sparkline(values: curve.values, color: Theme.rain, fill: true, dot: curve.dot).frame(height: 54)
+            Sparkline(values: curve.values, color: Theme.rain, fill: true, dot: curve.dot).frame(height: 92)
             Segmented(items: ["اليوم", "٤٨ ساعة", "١٠ أيام"], selection: $range, dark: true).frame(maxWidth: .infinity)
             heroActions(f)
         }
-        .padding(18)
+        .padding(22)
+        .frame(minHeight: 460, alignment: .top)
         .overlay(alignment: .topLeading) {
             // Context-aware live tactical pill when rain, dust, or warnings are active
             let hasWarn = !(store.extra.warnings ?? []).isEmpty
