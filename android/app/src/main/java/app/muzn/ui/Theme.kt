@@ -2,6 +2,7 @@ package app.muzn.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
@@ -49,6 +50,25 @@ object T {
     val wadiWatch @Composable get() = if (d) Color(0xFFFBBF24) else Color(0xFFD97706)
     val wadiFlow @Composable get() = if (d) Color(0xFFFB923C) else Color(0xFFEA580C)
     val wadiFlood = Color(0xFFEF4444)
+
+    /** «سماء حية» — mirror of iOS Theme.skyGradient, same stops. */
+    fun skyBrush(code: Int, isDay: Boolean, dusty: Boolean = false, hasWarning: Boolean = false): Brush {
+        val stops = when {
+            hasWarning -> listOf(0xFF2B1114, 0xFF3D1620, 0xFF1B1035)
+            dusty && code !in 51..67 && code !in 80..82 && code < 95 ->
+                listOf(0xFF2D1E12, 0xFF4A3018, 0xFF1E1509)
+            code in 95..99 -> listOf(0xFF1B1035, 0xFF2B1114, 0xFF0B253A)
+            code in 51..67 || code in 80..82 -> listOf(0xFF0B253A, 0xFF0E3A55, 0xFF123B2E)
+            code in 71..77 || code == 85 || code == 86 -> listOf(0xFF274B63, 0xFF3D6E8F, 0xFF1B2A3D)
+            code == 45 || code == 48 -> listOf(0xFF2A2E38, 0xFF3A3F4C, 0xFF1A1D25)
+            code == 0 || code == 1 ->
+                if (isDay) listOf(0xFF0B3D66, 0xFF14608F, 0xFF7A4A12)
+                else listOf(0xFF070B1E, 0xFF101A3D, 0xFF1B1035)
+            else -> if (isDay) listOf(0xFF14324D, 0xFF1E4A66, 0xFF2A2850)
+                    else listOf(0xFF0E1015, 0xFF1A1D2E, 0xFF101A3D)
+        }
+        return Brush.linearGradient(stops.map { Color(it) })
+    }
 
     fun heroBackground(precip: Double, dusty: Boolean, hasWarning: Boolean): Color = when {
         hasWarning -> heroAlert

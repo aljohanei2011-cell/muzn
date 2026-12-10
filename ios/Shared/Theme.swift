@@ -56,12 +56,35 @@ enum Theme {
         if dusty { return heroDust }
         return heroClear
     }
+
+    /// «سماء حية» gradient for hero + widget, by condition (Apple Weather / CARROT style:
+    /// the surface itself tells the weather before any number is read).
+    static func skyGradient(code: Int, isDay: Bool, dusty: Bool = false, hasWarning: Bool = false) -> LinearGradient {
+        let colors: [UInt32]
+        if hasWarning {
+            colors = [0x2B1114, 0x3D1620, 0x1B1035]                    // official warning
+        } else if dusty && !(51...67).contains(code) && !(80...82).contains(code) && code < 95 {
+            colors = [0x2D1E12, 0x4A3018, 0x1E1509]                    // dust bronze
+        } else { switch code {
+        case 95...99: colors = [0x1B1035, 0x2B1114, 0x0B253A]          // storm
+        case 51...67, 80...82: colors = [0x0B253A, 0x0E3A55, 0x123B2E] // rain
+        case 71...77, 85, 86: colors = [0x274B63, 0x3D6E8F, 0x1B2A3D]  // snow
+        case 45, 48: colors = [0x2A2E38, 0x3A3F4C, 0x1A1D25]           // fog
+        case 0, 1: colors = isDay ? [0x0B3D66, 0x14608F, 0x7A4A12]     // clear day
+                                   : [0x070B1E, 0x101A3D, 0x1B1035]     // clear night
+        default: colors = isDay ? [0x14324D, 0x1E4A66, 0x2A2850]
+                                : [0x0E1015, 0x1A1D2E, 0x101A3D]
+        }
+        }
+        return LinearGradient(colors: colors.map { fixed($0) },
+                              startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
 }
 
 
 extension View {
     /// White rounded card.
-    func card(padding: CGFloat = 14, radius: CGFloat = 22, border: Color? = nil) -> some View {
+    func card(padding: CGFloat = 16, radius: CGFloat = 26, border: Color? = nil) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -69,6 +92,7 @@ extension View {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .stroke(border ?? Theme.line.opacity(0.6), lineWidth: border != nil ? 1.5 : 0.8)
             )
+            .shadow(color: .black.opacity(0.06), radius: 14, y: 6)
     }
 }
 

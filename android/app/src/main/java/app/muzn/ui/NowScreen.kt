@@ -144,10 +144,10 @@ private fun Hero(f: Forecast, onTab: (Int) -> Unit, onModels: () -> Unit) {
         else -> f.hours.filter { Time.sameDay(it.time, System.currentTimeMillis()) }.let { hs -> hs.map { it.temp } to hs.indexOfFirst { it.time > System.currentTimeMillis() - 1_800_000 }.takeIf { it >= 0 } }
     }
     val hasWarn = Store.extra.warnings.isNotEmpty()
-    val heroBg = T.heroBackground(c.precip, dusty, hasWarn)
+    val heroBg = T.skyBrush(c.code, c.isDay, dusty, hasWarn)
     val scene = MuznCore.skyScene(c.code, c.precip, dusty)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(heroBg)
-        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(26.dp))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(heroBg)
+        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(32.dp))
         .sky(scene, c.isDay, Store.settings.animatedSky).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (hasWarn || c.precip > 0.1 || dusty) {
@@ -160,17 +160,17 @@ private fun Hero(f: Forecast, onTab: (Int) -> Unit, onModels: () -> Unit) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Txt("الآن · " + Fmt.condition(c.code), 12, T.heroText2)
-                Txt(Fmt.t(c.temp), 64, Color.White, FontWeight.Light)
+                Txt(Fmt.t(c.temp), 78, Color.White, FontWeight.SemiBold)
                 Txt("المحسوسة " + Fmt.t(c.feels), 13, T.heroText2)
                 y?.let { Txt(MuznCore.yesterdaySentence(c.temp, it.temp), 12, Color(0xFFD9DCE5), modifier = Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.1f)).padding(horizontal = 10.dp, vertical = 3.dp)) }
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                WxGlyph(c.code, c.isDay, 74.dp, dusty, onDark = true)
+                WxGlyph(c.code, c.isDay, 88.dp, dusty, onDark = true)
                 f.today?.let { Txt("العظمى ${Fmt.t(it.tMax)} · الصغرى ${Fmt.t(it.tMin)}", 12, T.heroText2) }
             }
         }
         normal?.let { Txt(it, 13, T.gold, FontWeight.Medium) }
-        Ltr { Sparkline(curve.first, Color(0xFFA5A0FF), Modifier.fillMaxWidth().height(54.dp), fill = true, dot = curve.second) }
+        Ltr { Sparkline(curve.first, T.rain, Modifier.fillMaxWidth().height(54.dp), fill = true, dot = curve.second) }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Segmented(listOf("اليوم", "٤٨ ساعة", "١٠ أيام"), range, dark = true) { range = it } }
         Row(Modifier.fillMaxWidth()) {
             HeroAction("الرادار", Ico.radar, Modifier.weight(1f)) { onTab(1) }

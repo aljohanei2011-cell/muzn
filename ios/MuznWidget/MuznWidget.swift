@@ -1,6 +1,7 @@
 import WidgetKit
 import SwiftUI
 import CoreLocation
+import AppIntents
 
 struct WxEntry: TimelineEntry, Codable {
     var date: Date
@@ -19,6 +20,10 @@ struct WxEntry: TimelineEntry, Codable {
     /// 1.5: start of rain due within two hours, for a live countdown.
     var rainStart: Date? = nil
     var rainKind: String? = nil
+    /// 2.3 large widget: next hours (temp + code) and current feels/wind.
+    var hours: [Hour] = []
+    var feels: Double? = nil
+    var wind: Double? = nil
 
     /// Rain still ahead (the countdown runs by itself between updates).
     var rainSoon: Date? { rainStart.flatMap { $0 > Date() ? $0 : nil } }
@@ -61,7 +66,8 @@ struct Provider: TimelineProvider {
                         sentence: Read.now(f, dustLevel: 0), bars: Read.nextTwoHours(f), days: Array(f.futureDays.prefix(5)), ok: true,
                         rain1h: Read.nextTwoHours(f).prefix(4).reduce(0, +) / 4,
                         rainStart: spell.map { Date().addingTimeInterval(Double($0.startMin) * 60) },
-                        rainKind: spell.map { WxCore.rainKind($0.peakMMh, ar: true) })
+                        rainKind: spell.map { WxCore.rainKind($0.peakMMh, ar: true)},
+                        hours: Array(f.futureHours.prefix(8)), feels: f.current.feels, wind: f.current.wind)
         if let d = try? JSONEncoder().encode(e) { UserDefaults.standard.set(d, forKey: key) }
         return e
     }
@@ -75,6 +81,7 @@ struct WidgetBody: View {
         switch family {
         case .systemSmall: small
         case .systemMedium: medium
+        case .systemLarge: large
         case .accessoryCircular:
             // The ring fills with the rain expected in the next hour (full at 2 mm).
             Gauge(value: min(1, (e.rain1h ?? 0) / 2)) {
@@ -120,35 +127,35 @@ struct WidgetBody: View {
                     .environment(\.layoutDirection, .leftToRight)
             }
         } else {
-            Text(Fmt.t(e.temp)).font(.system(size: 42, weight: .semibold)).foregroundStyle(.white)
+            Text(Fmt.t(e.temp)).font(.system(size: 48, weight: .semibold)).foregroundStyle(.white)
         }
     }
 
     private var small: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text(e.place).font(.system(size: 12)).foregroundStyle(Color(white: 0.63)).lineLimit(1)
+                Text(e.place).font(.system(size: 12)).foregroundStyle(Color(white: 0.8)).lineLimit(1)
                 Spacer()
                 WxGlyph(code: e.code, day: e.isDay, size: 26, onDark: true)
             }
             headline
             Spacer(minLength: 0)
             Text(e.sentence).font(.system(size: 11, weight: .medium)).foregroundStyle(.white).lineLimit(3)
-            Text("ع \(Fmt.t(e.tMax)) · ص \(Fmt.t(e.tMin))").font(.system(size: 10)).foregroundStyle(Color(white: 0.63))
+            Text("ع \(Fmt.t(e.tMax)) · ص \(Fmt.t(e.tMin))").font(.system(size: 10)).foregroundStyle(Color(white: 0.8))
         }
     }
 
     private var medium: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(e.place).font(.system(size: 12)).foregroundStyle(Color(white: 0.63)).lineLimit(1)
+                Text(e.place).font(.system(size: 12)).foregroundStyle(Color(white: 0.8)).lineLimit(1)
                 headline
                 Spacer(minLength: 0)
                 Text(e.sentence).font(.system(size: 11, weight: .medium)).foregroundStyle(.white).lineLimit(3)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 6) {
-                Text("مطر الساعتين").font(.system(size: 11)).foregroundStyle(Color(white: 0.63))
+                Text("مطر الساعتين").font(.system(size: 11)).foregroundStyle(Color(white: 0.8))
                 Bars(values: e.bars, maxValue: max(2, e.bars.max() ?? 0), highlight: peak).frame(height: 54)
                 HStack(spacing: 6) {
                     ForEach(e.days.prefix(4)) { d in
@@ -162,6 +169,76 @@ struct WidgetBody: View {
             }
             .frame(maxWidth: .infinity)
         }
+    }
+}
+
+extension WidgetBody {
+    /// Large widget (Weather Strip / CARROT style): now + rain strip + hours + days.
+    var large: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(e.place).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(white: 0.85)).lineLimit(1)
+                    headline
+                    Text(e.sentence).font(.system(size: 12, weight: .medium)).foregroundStyle(.white).lineLimit(2)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    WxGlyph(code: e.code, day: e.isDay, size: 44, onDark: true)
+                    Button(intent: RefreshWidgetIntent()) {
+                        Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.cyan)
+                            .frame(width: 44, height: 44)
+                            .background { Circle().fill(.white.opacity(0.12)).frame(width: 32, height: 32) }
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("تحديث")
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("مطر الساعتين").font(.system(size: 11)).foregroundStyle(Color(white: 0.82))
+                Bars(values: e.bars, maxValue: max(2, e.bars.max() ?? 0), highlight: peak).frame(height: 44)
+            }
+            if !e.hours.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(Array(e.hours.prefix(8).enumerated()), id: \.offset) { _, h in
+                        VStack(spacing: 2) {
+                            Text(Fmt.hour(h.time)).font(.system(size: 10)).foregroundStyle(Color(white: 0.82))
+                            WxGlyph(code: h.code, day: h.isDay, size: 20, onDark: true)
+                            Text(Fmt.t(h.temp)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            Divider().overlay(.white.opacity(0.15))
+            ForEach(e.days.prefix(5)) { d in
+                HStack(spacing: 8) {
+                    Text(Fmt.weekday(d.date)).font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
+                        .frame(width: 64, alignment: .leading)
+                    WxGlyph(code: d.code, size: 20, onDark: true)
+                    if d.prob >= 20 {
+                        Text("\(Int(d.prob))٪").font(.system(size: 11)).foregroundStyle(Theme.cyan)
+                    }
+                    Spacer()
+                    Text(Fmt.t(d.tMin)).font(.system(size: 12)).foregroundStyle(Color(white: 0.8))
+                    Capsule().fill(LinearGradient(colors: [Theme.cyan, Theme.amber],
+                                                  startPoint: .leading, endPoint: .trailing))
+                        .frame(width: 56, height: 5)
+                    Text(Fmt.t(d.tMax)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+                }
+            }
+        }
+    }
+}
+
+/// Interactive widget button: ask WidgetKit for a fresh timeline.
+struct RefreshWidgetIntent: AppIntent {
+    static var title: LocalizedStringResource = "تحديث مُزن"
+    func perform() async throws -> some IntentResult {
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
     }
 }
 
@@ -194,11 +271,11 @@ struct MuznWidget: Widget {
         StaticConfiguration(kind: "MuznWeather", provider: Provider()) { e in
             WidgetBody(e: e)
                 .environment(\.layoutDirection, .rightToLeft)
-                .containerBackground(for: .widget) { Color.black }
+                .containerBackground(for: .widget) { Theme.skyGradient(code: e.code, isDay: e.isDay) }
         }
         .configurationDisplayName("مُزن")
         .description("الحرارة الآن والمطر في الساعتين القادمتين، وعلى شاشة القفل حلقة المطر للساعة القادمة.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }
 

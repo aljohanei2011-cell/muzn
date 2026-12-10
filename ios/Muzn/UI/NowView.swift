@@ -175,7 +175,7 @@ struct NowView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("الآن · " + Fmt.condition(c.code)).mFont(12).foregroundStyle(Theme.heroText2)
-                    Text(Fmt.t(c.temp)).mFont(66, .light).monospacedDigit().foregroundStyle(.white)
+                    Text(Fmt.t(c.temp)).mFont(78, .semibold).monospacedDigit().foregroundStyle(.white)
                         .contentTransition(.numericText())
                     Text("المحسوسة " + Fmt.t(c.feels)).mFont(13).foregroundStyle(Theme.heroText2)
                     if let y = yesterdayLine(f) {
@@ -185,7 +185,7 @@ struct NowView: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 6) {
-                    WxGlyph(code: c.code, day: c.isDay, dusty: dusty, size: 74, onDark: true)
+                    WxGlyph(code: c.code, day: c.isDay, dusty: dusty, size: 88, onDark: true)
                     if let d = f.today {
                         Text("العظمى \(Fmt.t(d.tMax)) · الصغرى \(Fmt.t(d.tMin))").mFont(12).foregroundStyle(Theme.heroText2)
                     }
@@ -195,7 +195,7 @@ struct NowView: View {
                 Text(n).mFont(13, .medium).foregroundStyle(Theme.gold)
             }
             let curve = todayCurve(f)
-            Sparkline(values: curve.values, color: Color(red: 0.65, green: 0.63, blue: 1), fill: true, dot: curve.dot).frame(height: 54)
+            Sparkline(values: curve.values, color: Theme.rain, fill: true, dot: curve.dot).frame(height: 54)
             Segmented(items: ["اليوم", "٤٨ ساعة", "١٠ أيام"], selection: $range, dark: true).frame(maxWidth: .infinity)
             heroActions(f)
         }
@@ -222,14 +222,14 @@ struct NowView: View {
         .background {
             let hasWarn = !(store.extra.warnings ?? []).isEmpty
             ZStack {
-                Theme.heroBackground(precip: c.precip, dusty: dusty, hasWarning: hasWarn)
+                Theme.skyGradient(code: c.code, isDay: c.isDay, dusty: dusty, hasWarning: hasWarn)
                 if store.settings.animatedSky {
                     SkyBackdrop(scene: MuznCore.skyScene(code: c.code, precip: c.precip, dusty: dusty), isDay: c.isDay)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                RoundedRectangle(cornerRadius: 32, style: .continuous)
                     .stroke(.white.opacity(0.14), lineWidth: 1)
             )
         }

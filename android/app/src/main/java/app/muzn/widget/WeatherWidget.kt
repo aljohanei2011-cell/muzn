@@ -66,6 +66,7 @@ object WeatherWidget {
         val ids = mgr.getAppWidgetIds(ComponentName(ctx, WeatherWidgetProvider::class.java))
         if (ids.isEmpty()) return
         val v = RemoteViews(ctx.packageName, R.layout.widget_weather)
+        v.setInt(R.id.w_root, "setBackgroundResource", skyBg(f.current.code, f.current.isDay))
         v.setTextViewText(R.id.w_place, p.name)
         v.setTextViewText(R.id.w_temp, Fmt.t(f.current.temp))
         v.setTextViewText(R.id.w_cond, Fmt.condition(f.current.code))
@@ -96,6 +97,16 @@ object WeatherWidget {
         intArrayOf(R.id.d4_name, R.id.d4_icon, R.id.d4_max, R.id.d4_min, R.id.d4_rain),
     )
 
+    /** «سماء حية» widget surface by condition — same stops as iOS skyGradient. */
+    private fun skyBg(code: Int, isDay: Boolean): Int = when {
+        code in 95..99 -> R.drawable.widget_bg_storm
+        code in 51..67 || code in 80..82 -> R.drawable.widget_bg
+        code in 71..77 || code == 85 || code == 86 -> R.drawable.widget_bg_snow
+        code == 45 || code == 48 -> R.drawable.widget_bg_fog
+        code == 0 || code == 1 -> if (isDay) R.drawable.widget_bg_clear_day else R.drawable.widget_bg_clear_night
+        else -> if (isDay) R.drawable.widget_bg_cloud_day else R.drawable.widget_bg_cloud_night
+    }
+
     private fun emoji(code: Int) = when (code) {
         0, 1 -> "☀️"; 2 -> "⛅"; 3 -> "☁️"; 45, 48 -> "🌫️"; in 51..67, in 80..82 -> "🌧️"; in 71..77, 85, 86 -> "❄️"; in 95..99 -> "⛈️"; else -> "🌤️"
     }
@@ -104,6 +115,7 @@ object WeatherWidget {
         val ids = mgr.getAppWidgetIds(ComponentName(ctx, DaysWidgetProvider::class.java))
         if (ids.isEmpty()) return
         val v = RemoteViews(ctx.packageName, R.layout.widget_days)
+        v.setInt(R.id.w5_root, "setBackgroundResource", skyBg(f.current.code, f.current.isDay))
         v.setTextViewText(R.id.w5_place, p.name)
         v.setTextViewText(R.id.w5_now, Fmt.t(f.current.temp) + " " + Fmt.condition(f.current.code))
         val ds = f.futureDays.take(5)
