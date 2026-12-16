@@ -1,11 +1,24 @@
 import SwiftUI
+import CoreText
 
 @main
 struct MuznApp: App {
     @StateObject private var store = Store()
     @Environment(\.scenePhase) private var phase
 
-    init() { Notify.register() }
+    init() {
+        Notify.register()
+        // 2.7: register bundled IBM Plex Sans Arabic wherever XcodeGen put it.
+        for name in ["IBMPlexSansArabic-Light", "IBMPlexSansArabic-Regular", "IBMPlexSansArabic-Medium",
+                     "IBMPlexSansArabic-SemiBold", "IBMPlexSansArabic-Bold"] {
+            for sub in [nil, "Resources", "Resources/Fonts", "Fonts"] as [String?] {
+                if let url = Bundle.main.url(forResource: name, withExtension: "ttf", subdirectory: sub) {
+                    CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+                    break
+                }
+            }
+        }
+    }
 
     var body: some Scene {
         WindowGroup {

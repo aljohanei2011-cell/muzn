@@ -140,9 +140,8 @@ struct IconCircle: View {
     var label: String
     var body: some View {
         Image(systemName: system).mFont(17, .medium)
-            .frame(width: 44, height: 44)
-            .background(Theme.card, in: Circle())
-            .overlay(Circle().stroke(Theme.line, lineWidth: 1))
+            .frame(width: 48, height: 48)
+            .exactGlassCircle()
             .foregroundStyle(Theme.text)
             .accessibilityLabel(label)
     }

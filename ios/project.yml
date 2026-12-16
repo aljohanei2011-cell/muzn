@@ -6,8 +6,8 @@ options:
   developmentLanguage: ar
 settings:
   base:
-    MARKETING_VERSION: "2.6"
-    CURRENT_PROJECT_VERSION: "16"
+    MARKETING_VERSION: "2.7"
+    CURRENT_PROJECT_VERSION: "17"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     SWIFT_OPTIMIZATION_LEVEL: "-O"
@@ -36,6 +36,12 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
+        UIAppFonts:
+          - Fonts/IBMPlexSansArabic-Light.ttf
+          - Fonts/IBMPlexSansArabic-Regular.ttf
+          - Fonts/IBMPlexSansArabic-Medium.ttf
+          - Fonts/IBMPlexSansArabic-SemiBold.ttf
+          - Fonts/IBMPlexSansArabic-Bold.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.muzn

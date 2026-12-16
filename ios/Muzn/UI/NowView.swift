@@ -12,6 +12,15 @@ struct NowView: View {
     @State private var showAppts = false
     @State private var shareImage: ShareImage?
 
+    /// Bundled approved-image background (ios/Muzn/Resources/muzn-night-bg.jpg).
+    static let nightBackground: UIImage? = {
+        for sub in [nil, "Resources"] as [String?] {
+            if let url = Bundle.main.url(forResource: "muzn-night-bg", withExtension: "jpg", subdirectory: sub),
+               let img = UIImage(contentsOfFile: url.path) { return img }
+        }
+        return nil
+    }()
+
     var body: some View {
         ScrollView {
             if let f = store.forecast {
@@ -26,18 +35,24 @@ struct NowView: View {
         .scrollIndicators(.hidden)
         .refreshable { await store.refresh(force: true) }
         .background {
-            // 2.5 «سماء الليل الممطرة»: the living sky is the page itself, navy to cyan with a gold breath.
-            if let f = store.forecast {
-                ZStack {
+            // 2.7: the approved image itself as the page: rainy navy sky, crescent,
+            // illuminated Madinah at the foot. Falls back to the living sky until
+            // muzn-night-bg.jpg is uploaded to the repo.
+            ZStack {
+                if let bg = Self.nightBackground {
+                    Image(uiImage: bg).resizable().scaledToFill()
+                    LinearGradient(colors: [.black.opacity(0.28), .clear, .black.opacity(0.18)],
+                                   startPoint: .top, endPoint: .bottom)
+                } else if let f = store.forecast {
                     Theme.skyGradient(code: f.current.code, isDay: f.current.isDay)
                     if store.settings.animatedSky {
                         SkyBackdrop(scene: MuznCore.skyScene(code: f.current.code, precip: f.current.precip,
                                                              dusty: store.extra.dust(at: Date()) >= 2),
                                     isDay: f.current.isDay)
                     }
-                }
-                .ignoresSafeArea()
-            } else { Theme.bg.ignoresSafeArea() }
+                } else { Theme.bg }
+            }
+            .ignoresSafeArea()
         }
         .sheet(isPresented: $showSettings) { SettingsView().environmentObject(store) }
         .sheet(isPresented: $showModels) { ModelsView().environmentObject(store) }
@@ -203,7 +218,7 @@ struct NowView: View {
                 Text(store.selected.name).mFont(34, .bold).foregroundStyle(.white).lineLimit(1)
             }
             Text(dateText).mFont(15).foregroundStyle(Theme.cyan)
-            Text(Fmt.t(c.temp)).font(.system(size: 132, weight: .thin)).monospacedDigit().foregroundStyle(.white)
+            Text(Fmt.t(c.temp)).font(.custom("IBMPlexSansArabic-Light", size: 132)).monospacedDigit().foregroundStyle(.white)
                 .contentTransition(.numericText()).shadow(color: .black.opacity(0.35), radius: 18, y: 6)
                 .padding(.vertical, -18)
             HStack(spacing: 8) {
@@ -224,9 +239,8 @@ struct NowView: View {
             Spacer(minLength: 0)
             Image(systemName: "chevron.left").mFont(13).foregroundStyle(Theme.gold)
         }
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.gold.opacity(0.55), lineWidth: 1))
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .exactGlass(radius: 20, gold: true)
     }
 
     @ViewBuilder
@@ -250,31 +264,30 @@ struct NowView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Image(systemName: "wind").mFont(18).foregroundStyle(.white)
-                        .frame(width: 42, height: 42).background(.white.opacity(0.10), in: Circle())
+                        .frame(width: 44, height: 44).exactGlassCircle()
                     VStack(alignment: .leading, spacing: 0) {
                         Text("الرياح").mFont(16, .semibold).foregroundStyle(.white)
                         Text(Fmt.dir(c.windDir)).mFont(12).foregroundStyle(Theme.cyan)
                     }
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("\(Int(c.wind.rounded()))").font(.system(size: 44, weight: .light)).foregroundStyle(.white)
+                    Text("\(Int(c.wind.rounded()))").font(.custom("IBMPlexSansArabic-Light", size: 48)).foregroundStyle(.white)
                     Text("كم/س").mFont(15).foregroundStyle(Theme.cyan)
                 }
                 Text("هبات حتى \(Int(c.gust.rounded())) كم/س").mFont(13).foregroundStyle(Theme.cyan)
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
+            .exactGlass(radius: 24)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Image(systemName: "drop").mFont(18).foregroundStyle(.white)
-                        .frame(width: 42, height: 42).background(.white.opacity(0.10), in: Circle())
+                        .frame(width: 44, height: 44).exactGlassCircle()
                     VStack(alignment: .leading, spacing: 0) {
                         Text("الرطوبة").mFont(16, .semibold).foregroundStyle(.white)
                         Text("نسبة الهواء").mFont(12).foregroundStyle(Theme.cyan)
                     }
                 }
-                Text("\(Int(c.humidity))%").font(.system(size: 44, weight: .light)).foregroundStyle(.white)
+                Text("\(Int(c.humidity))%").font(.custom("IBMPlexSansArabic-Light", size: 48)).foregroundStyle(.white)
                 Capsule().fill(.white.opacity(0.15)).frame(height: 4)
                     .overlay(alignment: .leading) {
                         Capsule().fill(LinearGradient(colors: [Theme.cyan, Theme.gold], startPoint: .leading, endPoint: .trailing))
@@ -283,8 +296,7 @@ struct NowView: View {
                 Text("نقطة الندى " + Fmt.t(c.dew)).mFont(13).foregroundStyle(.white.opacity(0.85))
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
+            .exactGlass(radius: 24)
         }
     }
 
@@ -318,8 +330,7 @@ struct NowView: View {
                 }
         }
         .padding(16)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
+        .exactGlass(radius: 24)
     }
 
     private func glassTile(_ title: String, _ value: String, _ detail: String, _ icon: String) -> some View {

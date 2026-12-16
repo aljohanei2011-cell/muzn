@@ -105,6 +105,57 @@ extension View {
                     .stroke(.white.opacity(0.14), lineWidth: 1)
             )
     }
+
+    /// 2.7 exact glass from the approved image: barely-there navy tint over the
+    /// photo, a diagonal sheen falling from the top-leading corner, a hairline
+    /// border brightest at the top and fading down, an inner top highlight and
+    /// a deep soft shadow. `gold` swaps the border/sheen tint for the decision bar.
+    func exactGlass(radius: CGFloat = 26, gold: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let tint: Color = gold ? Theme.gold : .white
+        return self
+            .background {
+                ZStack {
+                    shape.fill(.ultraThinMaterial.opacity(0.55))
+                    shape.fill(LinearGradient(
+                        colors: [Color(red: 0.10, green: 0.22, blue: 0.42).opacity(0.34),
+                                 Color(red: 0.03, green: 0.08, blue: 0.20).opacity(0.42)],
+                        startPoint: .top, endPoint: .bottom))
+                    shape.fill(LinearGradient(
+                        colors: [tint.opacity(gold ? 0.16 : 0.20), tint.opacity(0.05), .clear],
+                        startPoint: .topLeading, endPoint: .bottomTrailing))
+                }
+            }
+            .overlay {
+                shape.stroke(LinearGradient(
+                    colors: [tint.opacity(gold ? 0.85 : 0.55), tint.opacity(0.22), tint.opacity(0.08)],
+                    startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            }
+            .overlay(alignment: .top) {
+                Capsule().fill(LinearGradient(colors: [.clear, .white.opacity(0.55), .clear],
+                                              startPoint: .leading, endPoint: .trailing))
+                    .frame(height: 1).padding(.horizontal, radius)
+                    .offset(y: 0.5).clipShape(shape)
+            }
+            .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
+            .shadow(color: Color(red: 0.05, green: 0.15, blue: 0.35).opacity(0.35), radius: 6, y: 2)
+    }
+
+    /// Exact glass circle for the header buttons in the approved image.
+    func exactGlassCircle() -> some View {
+        self.background {
+                ZStack {
+                    Circle().fill(.ultraThinMaterial.opacity(0.55))
+                    Circle().fill(LinearGradient(
+                        colors: [Color.white.opacity(0.22), Color.white.opacity(0.04), .clear],
+                        startPoint: .topLeading, endPoint: .bottomTrailing))
+                }
+            }
+            .overlay(Circle().stroke(LinearGradient(
+                colors: [.white.opacity(0.60), .white.opacity(0.15)],
+                startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            .shadow(color: .black.opacity(0.40), radius: 10, y: 5)
+    }
 }
 
 enum Fmt {
@@ -193,7 +244,19 @@ private struct ScaledFont: ViewModifier {
         _size = ScaledMetric(wrappedValue: size, relativeTo: size >= 28 ? .largeTitle : size >= 17 ? .title3 : .body)
         self.weight = weight
     }
-    func body(content: Content) -> some View { content.font(.system(size: size, weight: weight)) }
+    func body(content: Content) -> some View {
+        // 2.7: IBM Plex Sans Arabic (bundled, OFL) exactly as the approved image;
+        // falls back to the system font until the files are uploaded to the repo.
+        let name: String
+        switch weight {
+        case .bold, .heavy, .black: name = "IBMPlexSansArabic-Bold"
+        case .semibold: name = "IBMPlexSansArabic-SemiBold"
+        case .medium: name = "IBMPlexSansArabic-Medium"
+        case .light, .thin, .ultraLight: name = "IBMPlexSansArabic-Light"
+        default: name = "IBMPlexSansArabic-Regular"
+        }
+        return content.font(.custom(name, size: size))
+    }
 }
 
 extension View {
