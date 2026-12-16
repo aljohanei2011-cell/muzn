@@ -222,6 +222,38 @@ enum Notify {
             await scheduleBrief(f, e, s, place: p)
             await scheduleEvening(f, e, s, place: p)
             await checkAppointments(s)
+            await scheduleRainAndPrayer(f, s, place: p)
+        }
+    }
+
+    /// 3.0: rain alert one hour before it starts, prayer alert 10 minutes before.
+    static func scheduleRainAndPrayer(_ f: Forecast, _ s: Settings, place: Place) async {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["rain-1h", "prayer-next"])
+        guard s.alerts else { return }
+        if s.rain, let spell = Read.spell(f), spell.startMin > 65 {
+            let fire = Date().addingTimeInterval(Double(spell.startMin - 60) * 60)
+            let c = UNMutableNotificationContent()
+            c.title = "مطر بعد ساعة · " + place.name
+            c.body = Read.now(f, dustLevel: 0)
+            c.sound = .default
+            let trig = UNTimeIntervalNotificationTrigger(timeInterval: max(60, fire.timeIntervalSinceNow), repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: "rain-1h", content: c, trigger: trig))
+        }
+        let now = Date()
+        for offset in [0, 1] {
+            let day = Calendar.current.date(byAdding: .day, value: offset, to: now) ?? now
+            let times = Day20.prayers(lat: place.lat, lon: place.lon, now: day)
+            if let i = times.firstIndex(where: { $0 > now.addingTimeInterval(600) && times.firstIndex(of: $0) != 1 }) {
+                let c = UNMutableNotificationContent()
+                c.title = "صلاة " + Muzn20.prayerNames[i] + " بعد ١٠ دقائق"
+                c.body = place.name + " · " + Fmt.clock(times[i])
+                c.sound = .default
+                let trig = UNTimeIntervalNotificationTrigger(
+                    timeInterval: max(60, times[i].addingTimeInterval(-600).timeIntervalSinceNow), repeats: false)
+                try? await center.add(UNNotificationRequest(identifier: "prayer-next", content: c, trigger: trig))
+                break
+            }
         }
     }
 }

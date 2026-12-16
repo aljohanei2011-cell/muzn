@@ -69,6 +69,8 @@ struct NowView: View {
         case "warnings": return AnyView(WarningsCard(warnings: store.extra.warnings ?? []))
         case "hero": return AnyView(hero(f))
         case "summary": return AnyView(daySummaryCard(f))
+        case "barr": return AnyView(barrCard(f))
+        case "confidence": return AnyView(confidenceStrip)
         case "storm": return AnyView(StormCard(storms: store.extra.storms ?? []))
         case "lightning": return AnyView(lightningCard)
         case "rain": return AnyView(rainCard(f))
@@ -699,6 +701,42 @@ struct NowView: View {
                 .card()
             }
             .buttonStyle(.plain)
+        }
+    }
+
+
+    /// 3.0: «قرار البر اليوم» from wind, rain odds, heat and dust.
+    private func barrCard(_ f: Forecast) -> some View {
+        let rain = f.futureHours.prefix(12).map(\.prob).max() ?? 0
+        let dust = store.extra.dust(at: Date())
+        let bad = rain >= 50 || f.current.gust >= 45 || dust >= 3 || f.current.temp >= 45
+        let watch = rain >= 25 || f.current.gust >= 32 || dust >= 2
+        let verdict = bad ? "لا تطلع للبر اليوم" : (watch ? "البر بحذر وقريب" : "البر مناسب اليوم")
+        let why = "مطر \(Int(rain))٪ · هبّات \(Int(f.current.gust.rounded())) كم/س · حرارة \(Fmt.t(f.current.temp))"
+        return VStack(alignment: .leading, spacing: 6) {
+            CardTitle(title: "قرار البر اليوم", trailing: nil)
+            Text(verdict).mFont(22, .bold).foregroundStyle(bad ? Theme.red : (watch ? Theme.gold : Theme.green))
+            Text(why).mFont(13).foregroundStyle(Theme.text2)
+            Text("قرار إرشادي من الطقس فقط، لا يغني عن إنذارات الأرصاد وحالة الأودية.").mFont(11).foregroundStyle(Theme.text2)
+        }.card()
+    }
+
+    /// 3.0: model-confidence strip (agreement share as a bar).
+    @ViewBuilder private var confidenceStrip: some View {
+        let runs = (store.runs[store.selected.id] ?? []).filter(\.ok)
+        if let a = MuznCore.agreement(runs.map(\.rain24)) {
+            VStack(alignment: .leading, spacing: 8) {
+                CardTitle(title: "شريط ثقة النماذج", trailing: MuznCore.confidenceText(a.share))
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Theme.text2.opacity(0.18))
+                        Capsule().fill(LinearGradient(colors: [Theme.cyan, Theme.gold], startPoint: .leading, endPoint: .trailing))
+                            .frame(width: g.size.width * CGFloat(min(1, max(0, a.share))))
+                    }
+                }.frame(height: 10).environment(\.layoutDirection, .leftToRight)
+                Text("\(Int((a.share * 100).rounded()))٪ اتفاق بين \(runs.count) نماذج على \(a.wet ? "المطر" : "عدم المطر") خلال ٢٤ ساعة")
+                    .mFont(12).foregroundStyle(Theme.text2)
+            }.card()
         }
     }
 

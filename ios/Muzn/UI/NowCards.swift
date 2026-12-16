@@ -3,7 +3,7 @@ import SwiftUI
 /// The cards of «الآن», their names, default order, and the user's order and hidden set (Muzn 1.4).
 enum NowCards {
     static let all: [(key: String, name: String)] = [
-        ("warnings", "الإنذارات الرسمية"), ("hero", "البطاقة الرئيسية"), ("summary", "اليوم في جملة"), ("prayer", "مواقيت الصلاة"), ("storm", "عاصفة تتجه نحوك"),
+        ("warnings", "الإنذارات الرسمية"), ("hero", "البطاقة الرئيسية"), ("summary", "اليوم في جملة"), ("barr", "قرار البر اليوم"), ("confidence", "شريط ثقة النماذج"), ("prayer", "مواقيت الصلاة"), ("storm", "عاصفة تتجه نحوك"),
         ("lightning", "البرق القريب"), ("rain", "تتبّع المطر"), ("tools", "طقس الطريق وموعدي"), ("hourly", "الساعات"), ("tiles", "التفاصيل"),
         ("wadis", "الأودية"), ("activities", "الأنشطة"), ("best", "أفضل وقت للخروج"), ("garden", "الحديقة"), ("solar", "الطاقة الشمسية"), ("station", "أقرب محطة رصد"), ("cyclones", "الأعاصير"),
         ("sea", "البحر"), ("tide", "المد والجزر"), ("odds", "الاحتمالات"), ("days", "١٠ أيام"), ("weeks", "الأسابيع القادمة"),

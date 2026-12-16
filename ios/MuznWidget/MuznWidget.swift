@@ -24,6 +24,9 @@ struct WxEntry: TimelineEntry, Codable {
     var hours: [Hour] = []
     var feels: Double? = nil
     var wind: Double? = nil
+    /// 3.0: next prayer for the live countdown.
+    var prayerName: String? = nil
+    var prayerDate: Date? = nil
 
     /// Rain still ahead (the countdown runs by itself between updates).
     var rainSoon: Date? { rainStart.flatMap { $0 > Date() ? $0 : nil } }
@@ -60,6 +63,7 @@ struct Provider: TimelineProvider {
             if let d = UserDefaults.standard.data(forKey: key), var e = try? JSONDecoder().decode(WxEntry.self, from: d) { e.date = Date(); return e }
             var e = WxEntry.sample; e.ok = false; e.sentence = "تعذّر التحديث"; return e
         }
+        let prayer = Self.nextPrayer(lat: lat, lon: lon)
         let spell = Read.spell(f).flatMap { $0.startMin <= 120 && $0.startMin > 5 ? $0 : nil }
         let e = WxEntry(date: Date(), place: name, temp: f.current.temp, code: f.current.code, isDay: f.current.isDay,
                         tMax: f.today?.tMax ?? f.current.temp, tMin: f.today?.tMin ?? f.current.temp,
@@ -67,14 +71,51 @@ struct Provider: TimelineProvider {
                         rain1h: Read.nextTwoHours(f).prefix(4).reduce(0, +) / 4,
                         rainStart: spell.map { Date().addingTimeInterval(Double($0.startMin) * 60) },
                         rainKind: spell.map { WxCore.rainKind($0.peakMMh, ar: true)},
-                        hours: Array(f.futureHours.prefix(8)), feels: f.current.feels, wind: f.current.wind)
+                        hours: Array(f.futureHours.prefix(8)), feels: f.current.feels, wind: f.current.wind,
+                        prayerName: prayer?.name, prayerDate: prayer?.date)
         if let d = try? JSONEncoder().encode(e) { UserDefaults.standard.set(d, forKey: key) }
         return e
     }
 }
 
+extension Provider {
+    /// Next prayer (Umm al-Qura), rolling to tomorrow's Fajr after Isha.
+    static func nextPrayer(lat: Double, lon: Double, now: Date = Date()) -> (name: String, date: Date)? {
+        for offset in [0, 1] {
+            let day = Calendar.current.date(byAdding: .day, value: offset, to: now) ?? now
+            let c = Calendar.current.dateComponents([.year, .month, .day], from: day)
+            let ramadan = Calendar(identifier: .islamicUmmAlQura).component(.month, from: day) == 9
+            let tz = Double(TimeZone.current.secondsFromGMT(for: day)) / 3600
+            let start = Calendar.current.startOfDay(for: day)
+            let times = Muzn20.prayerTimes(year: c.year ?? 2026, month: c.month ?? 1, day: c.day ?? 1,
+                                           lat: lat, lon: lon, tz: tz, ramadan: ramadan)
+                .map { start.addingTimeInterval(Double($0) * 60) }
+            for (i, t) in times.enumerated() where t > now && i != 1 {
+                return (Muzn20.prayerNames[i], t)
+            }
+        }
+        return nil
+    }
+}
+
 struct WidgetBody: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var scheme
+    private var fg: Color { scheme == .dark ? .white : Theme.text }
+    private var fg2: Color { scheme == .dark ? Color(white: 0.82) : Theme.text2 }
+    @ViewBuilder private var prayerRow: some View {
+        if let n = e.prayerName, let d = e.prayerDate, d > Date() {
+            HStack(spacing: 5) {
+                Image(systemName: "moon.stars").font(.system(size: 11)).foregroundStyle(Theme.gold)
+                Text(n + " بعد").font(.system(size: 11, weight: .semibold)).foregroundStyle(fg)
+                Text(timerInterval: Date()...d, countsDown: true, showsHours: true)
+                    .font(.system(size: 12, weight: .bold).monospacedDigit()).foregroundStyle(Theme.gold)
+                    .environment(\.layoutDirection, .leftToRight)
+            }.padding(.horizontal, 8).padding(.vertical, 4)
+             .background { Capsule().fill(.ultraThinMaterial.opacity(0.55)) }
+             .overlay { Capsule().stroke(Theme.gold.opacity(0.5), lineWidth: 1) }
+        }
+    }
     let e: WxEntry
 
     var body: some View {
@@ -127,41 +168,42 @@ struct WidgetBody: View {
                     .environment(\.layoutDirection, .leftToRight)
             }
         } else {
-            Text(Fmt.t(e.temp)).font(.system(size: 56, weight: .bold)).foregroundStyle(.white)
+            Text(Fmt.t(e.temp)).font(.system(size: 56, weight: .bold)).foregroundStyle(fg)
         }
     }
 
     private var small: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text(e.place).font(.system(size: 12)).foregroundStyle(Color(white: 0.8)).lineLimit(1)
+                Text(e.place).font(.system(size: 12)).foregroundStyle(fg2).lineLimit(1)
                 Spacer()
                 WxGlyph(code: e.code, day: e.isDay, size: 26, onDark: true)
             }
             headline
+            prayerRow
             Spacer(minLength: 0)
-            Text(e.sentence).font(.system(size: 11, weight: .medium)).foregroundStyle(.white).lineLimit(3)
-            Text("ع \(Fmt.t(e.tMax)) · ص \(Fmt.t(e.tMin))").font(.system(size: 10)).foregroundStyle(Color(white: 0.8))
+            Text(e.sentence).font(.system(size: 11, weight: .medium)).foregroundStyle(fg).lineLimit(3)
+            Text("ع \(Fmt.t(e.tMax)) · ص \(Fmt.t(e.tMin))").font(.system(size: 10)).foregroundStyle(fg2)
         }
     }
 
     private var medium: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(e.place).font(.system(size: 12)).foregroundStyle(Color(white: 0.8)).lineLimit(1)
+                Text(e.place).font(.system(size: 12)).foregroundStyle(fg2).lineLimit(1)
                 headline
                 Spacer(minLength: 0)
-                Text(e.sentence).font(.system(size: 11, weight: .medium)).foregroundStyle(.white).lineLimit(3)
+                Text(e.sentence).font(.system(size: 11, weight: .medium)).foregroundStyle(fg).lineLimit(3)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 6) {
-                Text("مطر الساعتين").font(.system(size: 11)).foregroundStyle(Color(white: 0.8))
+                Text("مطر الساعتين").font(.system(size: 11)).foregroundStyle(fg2)
                 Bars(values: e.bars, maxValue: max(2, e.bars.max() ?? 0), highlight: peak).frame(height: 54)
                 HStack(spacing: 6) {
                     ForEach(e.days.prefix(4)) { d in
                         VStack(spacing: 1) {
                             WxGlyph(code: d.code, size: 18, onDark: true)
-                            Text(Fmt.t(d.tMax)).font(.system(size: 11, weight: .medium)).foregroundStyle(.white)
+                            Text(Fmt.t(d.tMax)).font(.system(size: 11, weight: .medium)).foregroundStyle(fg)
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -178,9 +220,10 @@ extension WidgetBody {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(e.place).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(white: 0.85)).lineLimit(1)
+                    Text(e.place).font(.system(size: 13, weight: .semibold)).foregroundStyle(fg2).lineLimit(1)
                     headline
-                    Text(e.sentence).font(.system(size: 12, weight: .medium)).foregroundStyle(.white).lineLimit(2)
+                    prayerRow
+                    Text(e.sentence).font(.system(size: 12, weight: .medium)).foregroundStyle(fg).lineLimit(2)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
@@ -197,16 +240,16 @@ extension WidgetBody {
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text("مطر الساعتين").font(.system(size: 11)).foregroundStyle(Color(white: 0.82))
+                Text("مطر الساعتين").font(.system(size: 11)).foregroundStyle(fg2)
                 Bars(values: e.bars, maxValue: max(2, e.bars.max() ?? 0), highlight: peak).frame(height: 44)
             }
             if !e.hours.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(Array(e.hours.prefix(8).enumerated()), id: \.offset) { _, h in
                         VStack(spacing: 2) {
-                            Text(Fmt.hour(h.time)).font(.system(size: 10)).foregroundStyle(Color(white: 0.82))
+                            Text(Fmt.hour(h.time)).font(.system(size: 10)).foregroundStyle(fg2)
                             WxGlyph(code: h.code, day: h.isDay, size: 20, onDark: true)
-                            Text(Fmt.t(h.temp)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+                            Text(Fmt.t(h.temp)).font(.system(size: 12, weight: .semibold)).foregroundStyle(fg)
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -215,18 +258,18 @@ extension WidgetBody {
             Divider().overlay(.white.opacity(0.15))
             ForEach(e.days.prefix(5)) { d in
                 HStack(spacing: 8) {
-                    Text(Fmt.weekday(d.date)).font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
+                    Text(Fmt.weekday(d.date)).font(.system(size: 12, weight: .medium)).foregroundStyle(fg)
                         .frame(width: 64, alignment: .leading)
                     WxGlyph(code: d.code, size: 20, onDark: true)
                     if d.prob >= 20 {
                         Text("\(Int(d.prob))٪").font(.system(size: 11)).foregroundStyle(Theme.cyan)
                     }
                     Spacer()
-                    Text(Fmt.t(d.tMin)).font(.system(size: 12)).foregroundStyle(Color(white: 0.8))
+                    Text(Fmt.t(d.tMin)).font(.system(size: 12)).foregroundStyle(fg2)
                     Capsule().fill(LinearGradient(colors: [Theme.cyan, Theme.amber],
                                                   startPoint: .leading, endPoint: .trailing))
                         .frame(width: 56, height: 5)
-                    Text(Fmt.t(d.tMax)).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+                    Text(Fmt.t(d.tMax)).font(.system(size: 12, weight: .semibold)).foregroundStyle(fg)
                 }
             }
         }
@@ -271,7 +314,9 @@ struct MuznWidget: Widget {
         StaticConfiguration(kind: "MuznWeather", provider: Provider()) { e in
             WidgetBody(e: e)
                 .environment(\.layoutDirection, .rightToLeft)
-                .containerBackground(for: .widget) { Theme.skyGradient(code: e.code, isDay: e.isDay) }
+                .containerBackground(for: .widget) {
+                WidgetBackdrop(code: e.code, isDay: e.isDay)
+            }
         }
         .configurationDisplayName("مُزن")
         .description("الحرارة الآن والمطر في الساعتين القادمتين، وعلى شاشة القفل حلقة المطر للساعة القادمة.")
@@ -285,5 +330,25 @@ struct MuznWidgets: WidgetBundle {
         MuznWidget()
         RainActivityWidget()
         WxAlertActivityWidget()
+    }
+}
+
+
+/// 3.0: same glass in both modes — rainy night (dark) / dawn (light).
+struct WidgetBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+    let code: Int
+    let isDay: Bool
+    var body: some View {
+        ZStack {
+            if scheme == .dark {
+                Theme.skyGradient(code: code, isDay: false)
+            } else {
+                LinearGradient(colors: [Theme.fixed(0xFDEBD2), Theme.fixed(0xF9D9C4), Theme.fixed(0xDCEFF8)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.16 : 0.45), .clear],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
     }
 }
