@@ -185,47 +185,74 @@ struct NowView: View {
     /// temperature sits directly on the living rainy-night sky, one decision line under it,
     /// a rain-hours strip, then exactly two glass cards: wind and humidity.
     private func hero(_ f: Forecast) -> some View {
-        let c = f.current
-        let dusty = store.extra.dust(at: Date()) >= 2
-        let hasWarn = !(store.extra.warnings ?? []).isEmpty
+        let dusty: Bool = store.extra.dust(at: Date()) >= 2
+        let hasWarn: Bool = !(store.extra.warnings ?? []).isEmpty
         return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(store.selected.name + " · " + Fmt.condition(c.code))
-                        .mFont(15, .semibold).foregroundStyle(.white.opacity(0.85))
-                    Text(Fmt.t(c.temp)).mFont(128, .bold).monospacedDigit().foregroundStyle(.white)
-                        .contentTransition(.numericText())
-                        .shadow(color: .black.opacity(0.35), radius: 18, y: 6)
-                    Text("المحسوسة " + Fmt.t(c.feels) + (f.today.map { " · العظمى " + Fmt.t($0.tMax) + " · الصغرى " + Fmt.t($0.tMin) } ?? ""))
-                        .mFont(14).foregroundStyle(.white.opacity(0.8))
-                }
-                Spacer()
-                WxGlyph(code: c.code, day: c.isDay, dusty: dusty, size: 84, onDark: true)
-            }
-            // قرار اليوم: one line, gold, no card.
-            Text(Read.now(f, dustLevel: store.extra.dust(at: Date())))
-                .mFont(17, .semibold).foregroundStyle(Theme.gold)
-                .lineLimit(2)
-            if hasWarn || c.precip > 0.1 || dusty {
-                HStack(spacing: 5) {
-                    Circle().fill(hasWarn ? Theme.red : (c.precip > 0.1 ? Theme.cyan : Theme.amber))
-                        .frame(width: 7, height: 7)
-                    Text(hasWarn ? "تنبيه جوي نشط" : (c.precip > 0.1 ? "هطول الآن" : "أجواء مغبّرة"))
-                        .mFont(12, .semibold).foregroundStyle(.white)
-                }
-                .padding(.horizontal, 10).padding(.vertical, 4)
-                .background(.white.opacity(0.14), in: Capsule())
-            }
+            heroHeader(f, dusty: dusty)
+            heroDecision(f)
+            heroWarnPill(f, dusty: dusty, hasWarn: hasWarn)
             rainStrip(f)
-            HStack(spacing: 12) {
-                glassTile("الرياح", "\(Int(c.wind.rounded())) كم/س",
-                          "هبّات حتى \(Int(c.gust.rounded())) · \(Fmt.dir(c.windDir))", "wind")
-                glassTile("الرطوبة", "\(Int(c.humidity))٪",
-                          "نقطة الندى " + Fmt.t(c.dew), "humidity")
-            }
+            heroTiles(f)
             heroActions(f)
         }
         .padding(.horizontal, 6).padding(.top, 10).padding(.bottom, 4)
+    }
+
+    private func heroHeader(_ f: Forecast, dusty: Bool) -> some View {
+        let c = f.current
+        let title: String = store.selected.name + " · " + Fmt.condition(c.code)
+        let tempText: String = Fmt.t(c.temp)
+        var rangeText: String = ""
+        if let d = f.today {
+            rangeText = " · العظمى " + Fmt.t(d.tMax) + " · الصغرى " + Fmt.t(d.tMin)
+        }
+        let feelsText: String = "المحسوسة " + Fmt.t(c.feels) + rangeText
+        return HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).mFont(15, .semibold).foregroundStyle(.white.opacity(0.85))
+                Text(tempText).mFont(128, .bold).monospacedDigit().foregroundStyle(.white)
+                    .contentTransition(.numericText())
+                    .shadow(color: .black.opacity(0.35), radius: 18, y: 6)
+                Text(feelsText).mFont(14).foregroundStyle(.white.opacity(0.8))
+            }
+            Spacer()
+            WxGlyph(code: c.code, day: c.isDay, dusty: dusty, size: 84, onDark: true)
+        }
+    }
+
+    private func heroDecision(_ f: Forecast) -> some View {
+        let level: Int = store.extra.dust(at: Date())
+        let line: String = Read.now(f, dustLevel: level)
+        return Text(line)
+            .mFont(17, .semibold).foregroundStyle(Theme.gold)
+            .lineLimit(2)
+    }
+
+    @ViewBuilder
+    private func heroWarnPill(_ f: Forecast, dusty: Bool, hasWarn: Bool) -> some View {
+        let precip: Double = f.current.precip
+        if hasWarn || precip > 0.1 || dusty {
+            let dotColor: Color = hasWarn ? Theme.red : (precip > 0.1 ? Theme.cyan : Theme.amber)
+            let label: String = hasWarn ? "تنبيه جوي نشط" : (precip > 0.1 ? "هطول الآن" : "أجواء مغبّرة")
+            HStack(spacing: 5) {
+                Circle().fill(dotColor).frame(width: 7, height: 7)
+                Text(label).mFont(12, .semibold).foregroundStyle(.white)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .background(.white.opacity(0.14), in: Capsule())
+        }
+    }
+
+    private func heroTiles(_ f: Forecast) -> some View {
+        let c = f.current
+        let windValue: String = "\(Int(c.wind.rounded())) كم/س"
+        let windSub: String = "هبّات حتى \(Int(c.gust.rounded())) · " + Fmt.dir(c.windDir)
+        let humValue: String = "\(Int(c.humidity))٪"
+        let humSub: String = "نقطة الندى " + Fmt.t(c.dew)
+        return HStack(spacing: 12) {
+            glassTile("الرياح", windValue, windSub, "wind")
+            glassTile("الرطوبة", humValue, humSub, "humidity")
+        }
     }
 
     /// شريط ساعات المطر: next 8 hours, probability bars in rain cyan, gold for the wettest hour.
