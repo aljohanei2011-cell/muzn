@@ -21,22 +21,22 @@ enum Theme {
     static let card2 = dyn(0xFFFFFF, 0xFFFFFF).opacity(0.35)
     static let line = dyn(0xC9B79C, 0x33506E)
     static let text = dyn(0x1D2A3A, 0xF2F4F8)
-    static let text2 = dyn(0x5A6B7D, 0xA7C4DE)
+    static let text2 = dyn(0x3D4E63, 0xA7C4DE)
     static let hero = fixed(0x0B1B33)
     static let heroText2 = fixed(0xA7ADBC)
     static let accent = fixed(0x5146E5)
-    static let accentText = fixed(0xA5A0FF)
+    static let accentText = dyn(0x3B34B8, 0xA5A0FF)
     static let accentSoft = dyn(0xE4E0FF, 0x2A2660)
-    static let rain = dyn(0x1E7FA8, 0x7CC9E8)
-    static let rainDeep = dyn(0x166B8F, 0x7CC9E8)
+    static let rain = dyn(0x0F5F85, 0x7CC9E8)
+    static let rainDeep = dyn(0x0C5478, 0x7CC9E8)
     static let rainSoft = dyn(0xDCEFF8, 0x16324A)
-    static let cyan = dyn(0x1E7FA8, 0x4FB3DC)
-    static let amber = fixed(0xF5B53D)
-    static let gold = dyn(0x9A7414, 0xE8C46A)
-    static let dust = fixed(0xC2852B)
-    static let green = fixed(0x6FD39A)
-    static let orange = fixed(0xF5B53D)
-    static let red = fixed(0xE5484D)
+    static let cyan = dyn(0x0F5F85, 0x4FB3DC)
+    static let amber = dyn(0x8A5A00, 0xF5B53D)
+    static let gold = dyn(0x7A5A08, 0xE8C46A)
+    static let dust = dyn(0x8A5A10, 0xC2852B)
+    static let green = dyn(0x14663A, 0x6FD39A)
+    static let orange = dyn(0x8A5A00, 0xF5B53D)
+    static let red = dyn(0xB4232A, 0xE5484D)
     static let empty = fixed(0x33506E)
 
     // MARK: - Tactical & Context-Aware Palette (Muzn 2.1 Visual Upgrade)
@@ -104,8 +104,8 @@ extension View {
                 ZStack {
                     shape.fill(.ultraThinMaterial.opacity(0.55))
                     shape.fill(LinearGradient(
-                        colors: [Theme.dyn(0xFFFFFF, 0x1A385F).opacity(0.42),
-                                 Theme.dyn(0xFFF4E2, 0x08142E).opacity(0.48)],
+                        colors: [Theme.dyn(0xFFFFFF, 0x1A385F).opacity(0.62),
+                                 Theme.dyn(0xFFF7EA, 0x08142E).opacity(0.66)],
                         startPoint: .top, endPoint: .bottom))
                     shape.fill(LinearGradient(
                         colors: [tint.opacity(gold ? 0.16 : 0.20), tint.opacity(0.05), .clear],
@@ -138,7 +138,7 @@ extension View {
                 }
             }
             .overlay(Circle().stroke(LinearGradient(
-                colors: [.white.opacity(0.60), .white.opacity(0.15)],
+                colors: [Theme.dyn(0xFFFFFF, 0xFFFFFF).opacity(0.75), Theme.dyn(0xC9B79C, 0xFFFFFF).opacity(0.25)],
                 startPoint: .top, endPoint: .bottom), lineWidth: 1))
             .shadow(color: .black.opacity(0.40), radius: 10, y: 5)
     }
@@ -152,10 +152,16 @@ struct NightBackground: View {
         ZStack {
             Theme.bg
             if scheme == .light {
-                LinearGradient(colors: [Theme.fixed(0xBFE0F2), Theme.fixed(0xF6D9B8), Theme.fixed(0xF2C49B)],
+                // 3.2: real dawn photo asset, never the night image under light cards.
+                if let url = [nil, "Resources"].compactMap({ Bundle.main.url(forResource: "muzn-dawn-bg", withExtension: "jpg", subdirectory: $0) }).first,
+                   let img = UIImage(contentsOfFile: url.path) {
+                    Image(uiImage: img).resizable().scaledToFill()
+                } else {
+                    LinearGradient(colors: [Theme.fixed(0xDCEFF8), Theme.fixed(0xFDEBD2), Theme.fixed(0xF9D9C4)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+                LinearGradient(colors: [Color.white.opacity(0.30), Color.white.opacity(0.12)],
                                startPoint: .top, endPoint: .bottom)
-                Circle().fill(Theme.fixed(0xFFD98A).opacity(0.85)).frame(width: 180, height: 180)
-                    .blur(radius: 40).offset(x: 110, y: -260)
             }
             if scheme == .dark, let url = [nil, "Resources", "Resources/Fonts", "Fonts"].compactMap({ Bundle.main.url(forResource: "muzn-night-bg", withExtension: "jpg", subdirectory: $0) }).first,
                let img = UIImage(contentsOfFile: url.path) {

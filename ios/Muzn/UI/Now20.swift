@@ -37,20 +37,20 @@ struct PrayerCard: View {
                 let h = f.hours.min { abs($0.time.timeIntervalSince(t)) < abs($1.time.timeIntervalSince(t)) }
                 HStack(spacing: 6) {
                     Text(Muzn20.prayerNames[i]).mFont(14, isNext ? .semibold : .regular)
-                        .foregroundStyle(isNext ? Theme.gold : .white)
+                        .foregroundStyle(isNext ? Theme.gold : Theme.text)
                     Spacer()
                     if let h {
                         WxGlyph(code: h.code, day: h.isDay, size: 18)
-                        Text(Fmt.t(h.temp)).mFont(13).foregroundStyle(.white.opacity(0.7)).padding(.trailing, 10)
+                        Text(Fmt.t(h.temp)).mFont(13).foregroundStyle(Theme.text2).padding(.trailing, 10)
                     }
-                    Text(Fmt.clock(t)).mFont(14, .medium).foregroundStyle(isNext ? Theme.gold : .white)
+                    Text(Fmt.clock(t)).mFont(14, .medium).foregroundStyle(isNext ? Theme.gold : Theme.text)
                 }
                 .padding(.horizontal, 8).frame(minHeight: 36)
-                .background(isNext ? Color.white.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 10))
+                .background(isNext ? Theme.gold.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 10))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(Muzn20.prayerNames[i]) \(Fmt.clock(t))" + (h.map { "، \(Fmt.t($0.temp))" } ?? ""))
             }
-            Text("تقويم أم القرى، محسوبة على جهازك لموقع \(p.name).").mFont(11).foregroundStyle(.white.opacity(0.65))
+            Text("تقويم أم القرى، محسوبة على جهازك لموقع \(p.name).").mFont(11).foregroundStyle(Theme.text2)
         }
         .darkCard()
     }

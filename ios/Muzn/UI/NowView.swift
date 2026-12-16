@@ -3,6 +3,7 @@ import SwiftUI
 /// "الآن": hero card, rain tracking, hours, details, best time out, nearest station, odds, ten days, season.
 struct NowView: View {
     @EnvironmentObject var store: Store
+    @Environment(\.colorScheme) private var scheme
     @Binding var tab: Int
     var wide = false
     @State private var range = 0
@@ -13,13 +14,13 @@ struct NowView: View {
     @State private var shareImage: ShareImage?
 
     /// Bundled approved-image background (ios/Muzn/Resources/muzn-night-bg.jpg).
-    static let nightBackground: UIImage? = {
+    static func bgImage(_ name: String) -> UIImage? {
         for sub in [nil, "Resources"] as [String?] {
-            if let url = Bundle.main.url(forResource: "muzn-night-bg", withExtension: "jpg", subdirectory: sub),
+            if let url = Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: sub),
                let img = UIImage(contentsOfFile: url.path) { return img }
         }
         return nil
-    }()
+    }
 
     var body: some View {
         ScrollView {
@@ -39,10 +40,15 @@ struct NowView: View {
             // illuminated Madinah at the foot. Falls back to the living sky until
             // muzn-night-bg.jpg is uploaded to the repo.
             ZStack {
-                if let bg = Self.nightBackground {
+                if let bg = Self.bgImage(scheme == .dark ? "muzn-night-bg" : "muzn-dawn-bg") {
                     Image(uiImage: bg).resizable().scaledToFill()
-                    LinearGradient(colors: [.black.opacity(0.28), .clear, .black.opacity(0.18)],
-                                   startPoint: .top, endPoint: .bottom)
+                    if scheme == .dark {
+                        LinearGradient(colors: [.black.opacity(0.28), .clear, .black.opacity(0.18)],
+                                       startPoint: .top, endPoint: .bottom)
+                    } else {
+                        LinearGradient(colors: [.white.opacity(0.32), .white.opacity(0.10), .white.opacity(0.22)],
+                                       startPoint: .top, endPoint: .bottom)
+                    }
                 } else if let f = store.forecast {
                     Theme.skyGradient(code: f.current.code, isDay: f.current.isDay)
                     if store.settings.animatedSky {
@@ -259,7 +265,7 @@ struct NowView: View {
                 Text(label).mFont(12, .semibold).foregroundStyle(Theme.text)
             }
             .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(.white.opacity(0.14), in: Capsule())
+            .background(Theme.card2, in: Capsule())
         }
     }
 
@@ -293,7 +299,7 @@ struct NowView: View {
                     }
                 }
                 Text("\(Int(c.humidity))%").font(.custom("IBMPlexSansArabic-Light", size: 48)).foregroundStyle(Theme.text)
-                Capsule().fill(.white.opacity(0.15)).frame(height: 4)
+                Capsule().fill(Theme.line.opacity(0.55)).frame(height: 4)
                     .overlay(alignment: .leading) {
                         Capsule().fill(LinearGradient(colors: [Theme.cyan, Theme.gold], startPoint: .leading, endPoint: .trailing))
                             .frame(width: max(8, 120 * c.humidity / 100), height: 4)
@@ -329,7 +335,7 @@ struct NowView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            Capsule().fill(.white.opacity(0.15)).frame(height: 3)
+            Capsule().fill(Theme.line.opacity(0.55)).frame(height: 3)
                 .overlay(alignment: .leading) {
                     Capsule().fill(Theme.cyan).frame(width: 220, height: 3)
                 }
@@ -342,15 +348,14 @@ struct NowView: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 Image(systemName: icon).mFont(13).foregroundStyle(Theme.cyan)
-                Text(title).mFont(13).foregroundStyle(.white.opacity(0.8))
+                Text(title).mFont(13).foregroundStyle(Theme.text2)
             }
             Text(value).mFont(26, .bold).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
-            Text(detail).mFont(12).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(detail).mFont(12).foregroundStyle(Theme.text2).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
+        .exactGlass(radius: 24)
         .accessibilityElement(children: .combine)
     }
 
