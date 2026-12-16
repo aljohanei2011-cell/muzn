@@ -39,7 +39,7 @@ struct ModelsView: View {
                 }
                 .padding(16)
             }
-            .background(Theme.bg)
+            .background(NightBackground())
             .navigationTitle("النماذج")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم") { dismiss() } } }

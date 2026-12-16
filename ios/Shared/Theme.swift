@@ -16,26 +16,26 @@ enum Theme {
     }
     static func fixed(_ hex: UInt32) -> Color { Color(UIColor(hex: hex)) }
 
-    static let bg = dyn(0xF3F4F8, 0x0E1015)
-    static let card = fixed(0x14263F)
-    static let card2 = fixed(0x1B3355)
+    static let bg = fixed(0x070D1F)
+    static let card = Color(red: 0.10, green: 0.22, blue: 0.42).opacity(0.30)
+    static let card2 = Color.white.opacity(0.10)
     static let line = fixed(0x33506E)
     static let text = fixed(0xF2F4F8)
     static let text2 = fixed(0xA7C4DE)
-    static let hero = dyn(0x111318, 0x262A35)
+    static let hero = fixed(0x0B1B33)
     static let heroText2 = fixed(0xA7ADBC)
     static let accent = fixed(0x5146E5)
-    static let accentText = dyn(0x4338CA, 0xA5A0FF)
-    static let accentSoft = dyn(0xEEEDFD, 0x2A2850)
+    static let accentText = fixed(0xA5A0FF)
+    static let accentSoft = Color.white.opacity(0.10)
     static let rain = fixed(0x7CC9E8)
-    static let rainDeep = dyn(0x0B6A93, 0x7CC9E8)
-    static let rainSoft = dyn(0xE0F2FE, 0x16303D)
+    static let rainDeep = fixed(0x7CC9E8)
+    static let rainSoft = Color.white.opacity(0.08)
     static let cyan = fixed(0x4FB3DC)
     static let amber = fixed(0xF5B53D)
     static let gold = fixed(0xE8C46A)
     static let dust = fixed(0xC2852B)
-    static let green = dyn(0x15803D, 0x6FD39A)
-    static let orange = dyn(0xB45309, 0xF5B53D)
+    static let green = fixed(0x6FD39A)
+    static let orange = fixed(0xF5B53D)
     static let red = fixed(0xE5484D)
     static let empty = fixed(0x33506E)
 
@@ -83,27 +83,13 @@ enum Theme {
 
 
 extension View {
-    /// White rounded card.
+    /// 2.8: every card on every page is the exact 2.7 glass.
     func card(padding: CGFloat = 16, radius: CGFloat = 26, border: Color? = nil) -> some View {
-        self.padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card.opacity(0.92), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .stroke(border ?? Theme.line.opacity(0.6), lineWidth: border != nil ? 1.5 : 0.8)
-            )
-            .shadow(color: .black.opacity(0.06), radius: 14, y: 6)
+        self.padding(padding).frame(maxWidth: .infinity, alignment: .leading).exactGlass(radius: radius, gold: border != nil)
     }
 
-    /// Dark glass card matching the 2.5 rainy-night sky (2.5.1).
     func darkCard(padding: CGFloat = 16, radius: CGFloat = 26) -> some View {
-        self.padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .stroke(.white.opacity(0.14), lineWidth: 1)
-            )
+        self.padding(padding).frame(maxWidth: .infinity, alignment: .leading).exactGlass(radius: radius)
     }
 
     /// 2.7 exact glass from the approved image: barely-there navy tint over the
@@ -155,6 +141,24 @@ extension View {
                 colors: [.white.opacity(0.60), .white.opacity(0.15)],
                 startPoint: .top, endPoint: .bottom), lineWidth: 1))
             .shadow(color: .black.opacity(0.40), radius: 10, y: 5)
+    }
+}
+
+/// 2.8: the approved 2.7 night photo behind every page, with a navy veil
+/// so glass cards and white IBM Plex text stay readable.
+struct NightBackground: View {
+    var body: some View {
+        ZStack {
+            Theme.bg
+            if let url = [nil, "Resources", "Resources/Fonts", "Fonts"].compactMap({ Bundle.main.url(forResource: "muzn-night-bg", withExtension: "jpg", subdirectory: $0) }).first,
+               let img = UIImage(contentsOfFile: url.path) {
+                Image(uiImage: img).resizable().scaledToFill()
+            }
+            LinearGradient(colors: [Color(red: 0.02, green: 0.05, blue: 0.14).opacity(0.55),
+                                    Color(red: 0.02, green: 0.05, blue: 0.14).opacity(0.78)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .ignoresSafeArea()
     }
 }
 

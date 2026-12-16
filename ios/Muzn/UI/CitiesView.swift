@@ -40,7 +40,7 @@ struct CitiesView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.bg)
+            .background(NightBackground())
             .navigationTitle("مدني")
             .searchable(text: $query, prompt: "ابحث عن مدينة أو حي")
             .task(id: query) {

@@ -100,6 +100,8 @@ struct SettingsView: View {
                     Text("مُزن تطبيق طقس شخصي. التوقعات للاستئناس، وفي الحالات الخطرة اتبع تعليمات المركز الوطني للأرصاد والدفاع المدني.")
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(NightBackground())
             .navigationTitle("الإعدادات")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم") { dismiss() } } }
