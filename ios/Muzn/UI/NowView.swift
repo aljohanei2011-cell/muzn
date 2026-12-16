@@ -26,10 +26,17 @@ struct NowView: View {
         .scrollIndicators(.hidden)
         .refreshable { await store.refresh(force: true) }
         .background {
-            // 2.4: the whole screen is sky, not a grey page with one coloured card.
+            // 2.5 «سماء الليل الممطرة»: the living sky is the page itself, navy to cyan with a gold breath.
             if let f = store.forecast {
-                Theme.skyGradient(code: f.current.code, isDay: f.current.isDay).opacity(0.92)
-                    .ignoresSafeArea()
+                ZStack {
+                    Theme.skyGradient(code: f.current.code, isDay: f.current.isDay)
+                    if store.settings.animatedSky {
+                        SkyBackdrop(scene: MuznCore.skyScene(code: f.current.code, precip: f.current.precip,
+                                                             dusty: store.extra.dust(at: Date()) >= 2),
+                                    isDay: f.current.isDay)
+                    }
+                }
+                .ignoresSafeArea()
             } else { Theme.bg.ignoresSafeArea() }
         }
         .sheet(isPresented: $showSettings) { SettingsView().environmentObject(store) }
@@ -174,72 +181,94 @@ struct NowView: View {
         return "العظمى " + MuznCore.normalSentence(value: d.tMax, normal: n.tMax)
     }
 
+    /// 2.5 «سماء الليل الممطرة» (approved design): no hero card at all. A huge frameless
+    /// temperature sits directly on the living rainy-night sky, one decision line under it,
+    /// a rain-hours strip, then exactly two glass cards: wind and humidity.
     private func hero(_ f: Forecast) -> some View {
         let c = f.current
         let dusty = store.extra.dust(at: Date()) >= 2
-        return VStack(alignment: .leading, spacing: 12) {
+        let hasWarn = !(store.extra.warnings ?? []).isEmpty
+        return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("الآن · " + Fmt.condition(c.code)).mFont(12).foregroundStyle(Theme.heroText2)
-                    Text(Fmt.t(c.temp)).mFont(104, .bold).monospacedDigit().foregroundStyle(.white)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.selected.name + " · " + Fmt.condition(c.code))
+                        .mFont(15, .semibold).foregroundStyle(.white.opacity(0.85))
+                    Text(Fmt.t(c.temp)).mFont(128, .bold).monospacedDigit().foregroundStyle(.white)
                         .contentTransition(.numericText())
-                    Text("المحسوسة " + Fmt.t(c.feels)).mFont(13).foregroundStyle(Theme.heroText2)
-                    if let y = yesterdayLine(f) {
-                        Text(y).mFont(12).foregroundStyle(Color(white: 0.85))
-                            .padding(.horizontal, 10).padding(.vertical, 3).background(.white.opacity(0.1), in: Capsule())
-                    }
+                        .shadow(color: .black.opacity(0.35), radius: 18, y: 6)
+                    Text("المحسوسة " + Fmt.t(c.feels) + (f.today.map { " · العظمى " + Fmt.t($0.tMax) + " · الصغرى " + Fmt.t($0.tMin) } ?? ""))
+                        .mFont(14).foregroundStyle(.white.opacity(0.8))
                 }
                 Spacer()
-                VStack(alignment: .trailing, spacing: 6) {
-                    WxGlyph(code: c.code, day: c.isDay, dusty: dusty, size: 110, onDark: true)
-                    if let d = f.today {
-                        Text("العظمى \(Fmt.t(d.tMax)) · الصغرى \(Fmt.t(d.tMin))").mFont(12).foregroundStyle(Theme.heroText2)
-                    }
-                }
+                WxGlyph(code: c.code, day: c.isDay, dusty: dusty, size: 84, onDark: true)
             }
-            if let n = normalLine(f) {
-                Text(n).mFont(13, .medium).foregroundStyle(Theme.gold)
-            }
-            let curve = todayCurve(f)
-            Sparkline(values: curve.values, color: Theme.rain, fill: true, dot: curve.dot).frame(height: 92)
-            Segmented(items: ["اليوم", "٤٨ ساعة", "١٠ أيام"], selection: $range, dark: true).frame(maxWidth: .infinity)
-            heroActions(f)
-        }
-        .padding(22)
-        .frame(minHeight: 460, alignment: .top)
-        .overlay(alignment: .topLeading) {
-            // Context-aware live tactical pill when rain, dust, or warnings are active
-            let hasWarn = !(store.extra.warnings ?? []).isEmpty
+            // قرار اليوم: one line, gold, no card.
+            Text(Read.now(f, dustLevel: store.extra.dust(at: Date())))
+                .mFont(17, .semibold).foregroundStyle(Theme.gold)
+                .lineLimit(2)
             if hasWarn || c.precip > 0.1 || dusty {
                 HStack(spacing: 5) {
-                    Circle()
-                        .fill(hasWarn ? Theme.red : (c.precip > 0.1 ? Theme.cyan : Theme.amber))
+                    Circle().fill(hasWarn ? Theme.red : (c.precip > 0.1 ? Theme.cyan : Theme.amber))
                         .frame(width: 7, height: 7)
                     Text(hasWarn ? "تنبيه جوي نشط" : (c.precip > 0.1 ? "هطول الآن" : "أجواء مغبّرة"))
-                        .mFont(11, .semibold)
-                        .foregroundStyle(.white)
+                        .mFont(12, .semibold).foregroundStyle(.white)
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
+                .padding(.horizontal, 10).padding(.vertical, 4)
                 .background(.white.opacity(0.14), in: Capsule())
-                .padding(.top, 12)
-                .padding(.leading, 18)
             }
+            rainStrip(f)
+            HStack(spacing: 12) {
+                glassTile("الرياح", "\(Int(c.wind.rounded())) كم/س",
+                          "هبّات حتى \(Int(c.gust.rounded())) · \(Fmt.dir(c.windDir))", "wind")
+                glassTile("الرطوبة", "\(Int(c.humidity))٪",
+                          "نقطة الندى " + Fmt.t(c.dew), "humidity")
+            }
+            heroActions(f)
         }
-        .background {
-            let hasWarn = !(store.extra.warnings ?? []).isEmpty
-            ZStack {
-                Theme.skyGradient(code: c.code, isDay: c.isDay, dusty: dusty, hasWarning: hasWarn)
-                if store.settings.animatedSky {
-                    SkyBackdrop(scene: MuznCore.skyScene(code: c.code, precip: c.precip, dusty: dusty), isDay: c.isDay)
+        .padding(.horizontal, 6).padding(.top, 10).padding(.bottom, 4)
+    }
+
+    /// شريط ساعات المطر: next 8 hours, probability bars in rain cyan, gold for the wettest hour.
+    private func rainStrip(_ f: Forecast) -> some View {
+        let hours = Array(f.futureHours.prefix(8))
+        let wettest = hours.map(\.prob).max() ?? 0
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("ساعات المطر").mFont(12, .semibold).foregroundStyle(.white.opacity(0.75))
+            HStack(alignment: .bottom, spacing: 10) {
+                ForEach(Array(hours.enumerated()), id: \.element.id) { i, h in
+                    VStack(spacing: 5) {
+                        Text("\(Int(h.prob))٪").mFont(11, .semibold)
+                            .foregroundStyle(h.prob == wettest && wettest >= 30 ? Theme.gold : .white.opacity(0.85))
+                        Capsule().fill(.white.opacity(0.14)).frame(width: 10, height: 54)
+                            .overlay(alignment: .bottom) {
+                                Capsule().fill(h.prob == wettest && wettest >= 30 ? Theme.gold : Theme.cyan)
+                                    .frame(width: 10, height: max(4, 54 * h.prob / 100))
+                            }
+                        Text(i == 0 ? "الآن" : Fmt.hour(h.time)).mFont(11).foregroundStyle(.white.opacity(0.75))
+                    }
+                    .frame(maxWidth: .infinity)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 32, style: .continuous)
-                    .stroke(.white.opacity(0.14), lineWidth: 1)
-            )
         }
+        .padding(16)
+        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(.white.opacity(0.14), lineWidth: 1))
+    }
+
+    private func glassTile(_ title: String, _ value: String, _ detail: String, _ icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                Image(systemName: icon).mFont(13).foregroundStyle(Theme.cyan)
+                Text(title).mFont(13).foregroundStyle(.white.opacity(0.8))
+            }
+            Text(value).mFont(26, .bold).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+            Text(detail).mFont(12).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
+        .accessibilityElement(children: .combine)
     }
 
     private func shareText(_ f: Forecast) -> String {
