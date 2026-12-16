@@ -88,7 +88,7 @@ struct NowView: View {
             ForEach(order, id: \.self) { k in card(k, f) }
             footer(f)
         }
-        .padding(.horizontal, 16).padding(.top, 56).padding(.bottom, 100)
+        .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 100)
     }
 
     private func wideBody(_ f: Forecast) -> some View {
@@ -132,22 +132,16 @@ struct NowView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(systemName: "cloud.rain.fill").mFont(18).foregroundStyle(.white)
-                .frame(width: 44, height: 44).background(Theme.accent, in: Circle())
-                .accessibilityHidden(true)
-            Button { tab = 3 } label: {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(greeting).mFont(13).foregroundStyle(.white.opacity(0.75))
-                    HStack(spacing: 4) {
-                        Image(systemName: store.selected.isGPS ? "location.fill" : "mappin").mFont(11)
-                        Text(store.selected.name).mFont(16, .semibold).lineLimit(1)
-                    }
-                    .foregroundStyle(.white)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    Image(systemName: "cloud.rain.fill").mFont(26).foregroundStyle(.white)
+                    Text("مُزن").mFont(30, .bold).foregroundStyle(.white)
                 }
+                Text("طقس " + store.selected.name).mFont(12).foregroundStyle(Theme.cyan)
             }
-            .buttonStyle(.plain)
             Spacer()
             if store.loading { ProgressView().controlSize(.small) }
+            Button { tab = 3 } label: { IconCircle(system: "mappin", label: "المدن") }.buttonStyle(.plain)
             Button { showSettings = true } label: { IconCircle(system: "bell", label: "التنبيهات والإعدادات") }.buttonStyle(.plain)
         }
     }
@@ -200,32 +194,39 @@ struct NowView: View {
 
     private func heroHeader(_ f: Forecast, dusty: Bool) -> some View {
         let c = f.current
-        let title: String = store.selected.name + " · " + Fmt.condition(c.code)
-        let tempText: String = Fmt.t(c.temp)
+        let dateText: String = (c.isDay ? "اليوم " : "الليلة ") + Fmt.longDate(Date())
         var rangeText: String = ""
-        if let d = f.today {
-            rangeText = " · العظمى " + Fmt.t(d.tMax) + " · الصغرى " + Fmt.t(d.tMin)
-        }
-        let feelsText: String = "المحسوسة " + Fmt.t(c.feels) + rangeText
-        return HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).mFont(17, .semibold).foregroundStyle(.white)
-                Text(tempText).mFont(104, .bold).monospacedDigit().foregroundStyle(.white)
-                    .contentTransition(.numericText())
-                    .shadow(color: .black.opacity(0.35), radius: 18, y: 6)
-                Text(feelsText).mFont(14).foregroundStyle(.white.opacity(0.8))
+        if let d = f.today { rangeText = "الصغرى " + Fmt.t(d.tMin) + "  |  الكبرى " + Fmt.t(d.tMax) }
+        return VStack(spacing: 2) {
+            HStack(spacing: 6) {
+                Image(systemName: "mappin").mFont(22).foregroundStyle(.white)
+                Text(store.selected.name).mFont(34, .bold).foregroundStyle(.white).lineLimit(1)
             }
-            Spacer()
-            WxGlyph(code: c.code, day: c.isDay, dusty: dusty, size: 84, onDark: true)
+            Text(dateText).mFont(15).foregroundStyle(Theme.cyan)
+            Text(Fmt.t(c.temp)).font(.system(size: 132, weight: .thin)).monospacedDigit().foregroundStyle(.white)
+                .contentTransition(.numericText()).shadow(color: .black.opacity(0.35), radius: 18, y: 6)
+                .padding(.vertical, -18)
+            HStack(spacing: 8) {
+                WxGlyph(code: c.code, day: c.isDay, dusty: dusty, size: 34, onDark: true)
+                Text(Fmt.condition(c.code)).mFont(26, .semibold).foregroundStyle(.white)
+            }
+            Text(rangeText).mFont(15).foregroundStyle(Theme.cyan)
         }
+        .frame(maxWidth: .infinity)
     }
 
     private func heroDecision(_ f: Forecast) -> some View {
-        let level: Int = store.extra.dust(at: Date())
-        let line: String = Read.now(f, dustLevel: level)
-        return Text(line)
-            .mFont(17, .semibold).foregroundStyle(Theme.gold)
-            .lineLimit(2)
+        let line: String = "قرار اليوم: " + Read.now(f, dustLevel: store.extra.dust(at: Date()))
+        return HStack(spacing: 10) {
+            Image(systemName: "umbrella").mFont(18).foregroundStyle(Theme.gold)
+                .frame(width: 40, height: 40).overlay(Circle().stroke(Theme.gold.opacity(0.7), lineWidth: 1))
+            Text(line).mFont(15, .semibold).foregroundStyle(Theme.gold).lineLimit(2)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.left").mFont(13).foregroundStyle(Theme.gold)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.gold.opacity(0.55), lineWidth: 1))
     }
 
     @ViewBuilder
@@ -245,41 +246,80 @@ struct NowView: View {
 
     private func heroTiles(_ f: Forecast) -> some View {
         let c = f.current
-        let windValue: String = "\(Int(c.wind.rounded())) كم/س"
-        let windSub: String = "هبّات حتى \(Int(c.gust.rounded())) · " + Fmt.dir(c.windDir)
-        let humValue: String = "\(Int(c.humidity))٪"
-        let humSub: String = "نقطة الندى " + Fmt.t(c.dew)
         return HStack(spacing: 12) {
-            glassTile("الرياح", windValue, windSub, "wind")
-            glassTile("الرطوبة", humValue, humSub, "humidity")
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Image(systemName: "wind").mFont(18).foregroundStyle(.white)
+                        .frame(width: 42, height: 42).background(.white.opacity(0.10), in: Circle())
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("الرياح").mFont(16, .semibold).foregroundStyle(.white)
+                        Text(Fmt.dir(c.windDir)).mFont(12).foregroundStyle(Theme.cyan)
+                    }
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(Int(c.wind.rounded()))").font(.system(size: 44, weight: .light)).foregroundStyle(.white)
+                    Text("كم/س").mFont(15).foregroundStyle(Theme.cyan)
+                }
+                Text("هبات حتى \(Int(c.gust.rounded())) كم/س").mFont(13).foregroundStyle(Theme.cyan)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Image(systemName: "drop").mFont(18).foregroundStyle(.white)
+                        .frame(width: 42, height: 42).background(.white.opacity(0.10), in: Circle())
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("الرطوبة").mFont(16, .semibold).foregroundStyle(.white)
+                        Text("نسبة الهواء").mFont(12).foregroundStyle(Theme.cyan)
+                    }
+                }
+                Text("\(Int(c.humidity))%").font(.system(size: 44, weight: .light)).foregroundStyle(.white)
+                Capsule().fill(.white.opacity(0.15)).frame(height: 4)
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(LinearGradient(colors: [Theme.cyan, Theme.gold], startPoint: .leading, endPoint: .trailing))
+                            .frame(width: max(8, 120 * c.humidity / 100), height: 4)
+                    }
+                Text("نقطة الندى " + Fmt.t(c.dew)).mFont(13).foregroundStyle(.white.opacity(0.85))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
         }
     }
 
-    /// شريط ساعات المطر: next 8 hours, probability bars in rain cyan, gold for the wettest hour.
+    /// أمطار الساعات القادمة: 7 columns, time, glyph, probability, temperature, progress line.
     private func rainStrip(_ f: Forecast) -> some View {
-        let hours = Array(f.futureHours.prefix(8))
-        let wettest = hours.map(\.prob).max() ?? 0
-        return VStack(alignment: .leading, spacing: 8) {
-            Text("ساعات المطر").mFont(12, .semibold).foregroundStyle(.white.opacity(0.75))
-            HStack(alignment: .bottom, spacing: 10) {
+        let hours = Array(f.futureHours.prefix(7))
+        return VStack(spacing: 10) {
+            HStack {
+                HStack(spacing: 6) {
+                    Image(systemName: "drop.fill").mFont(14).foregroundStyle(Theme.cyan)
+                    Text("أمطار الساعات القادمة").mFont(16, .semibold).foregroundStyle(.white)
+                }
+                Spacer()
+                Text("اليوم").mFont(13).foregroundStyle(Theme.cyan)
+                Image(systemName: "chevron.left").mFont(11).foregroundStyle(Theme.cyan)
+            }
+            HStack(spacing: 4) {
                 ForEach(Array(hours.enumerated()), id: \.element.id) { i, h in
-                    VStack(spacing: 5) {
-                        Text("\(Int(h.prob))٪").mFont(11, .semibold)
-                            .foregroundStyle(h.prob == wettest && wettest >= 30 ? Theme.gold : .white.opacity(0.85))
-                        Capsule().fill(.white.opacity(0.14)).frame(width: 10, height: 54)
-                            .overlay(alignment: .bottom) {
-                                Capsule().fill(h.prob == wettest && wettest >= 30 ? Theme.gold : Theme.cyan)
-                                    .frame(width: 10, height: max(4, 54 * h.prob / 100))
-                            }
-                        Text(i == 0 ? "الآن" : Fmt.hour(h.time)).mFont(11).foregroundStyle(.white.opacity(0.75))
+                    VStack(spacing: 6) {
+                        Text(i == 0 ? "الآن" : Fmt.hour(h.time)).mFont(13).foregroundStyle(i == 0 ? Theme.cyan : .white.opacity(0.9))
+                        WxGlyph(code: h.code, day: h.isDay, size: 30, onDark: true)
+                        Text("\(Int(h.prob))%").mFont(14, .medium).foregroundStyle(Theme.cyan)
+                        Text(Fmt.t(h.temp)).mFont(14).foregroundStyle(.white)
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
+            Capsule().fill(.white.opacity(0.15)).frame(height: 3)
+                .overlay(alignment: .leading) {
+                    Capsule().fill(Theme.cyan).frame(width: 220, height: 3)
+                }
         }
         .padding(16)
-        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(.white.opacity(0.14), lineWidth: 1))
+        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
     }
 
     private func glassTile(_ title: String, _ value: String, _ detail: String, _ icon: String) -> some View {

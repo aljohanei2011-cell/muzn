@@ -17,11 +17,11 @@ enum Theme {
     static func fixed(_ hex: UInt32) -> Color { Color(UIColor(hex: hex)) }
 
     static let bg = dyn(0xF3F4F8, 0x0E1015)
-    static let card = dyn(0xFFFFFF, 0x1A1D25)
-    static let card2 = dyn(0xF0F1F5, 0x252935)
-    static let line = dyn(0xE3E5EC, 0x2E3340)
-    static let text = dyn(0x0F1222, 0xF2F4F8)
-    static let text2 = dyn(0x5B6170, 0xA7ADBC)
+    static let card = fixed(0x14263F)
+    static let card2 = fixed(0x1B3355)
+    static let line = fixed(0x33506E)
+    static let text = fixed(0xF2F4F8)
+    static let text2 = fixed(0xA7C4DE)
     static let hero = dyn(0x111318, 0x262A35)
     static let heroText2 = fixed(0xA7ADBC)
     static let accent = fixed(0x5146E5)
@@ -37,7 +37,7 @@ enum Theme {
     static let green = dyn(0x15803D, 0x6FD39A)
     static let orange = dyn(0xB45309, 0xF5B53D)
     static let red = fixed(0xE5484D)
-    static let empty = dyn(0xE3E5EC, 0x2E3340)
+    static let empty = fixed(0x33506E)
 
     // MARK: - Tactical & Context-Aware Palette (Muzn 2.1 Visual Upgrade)
     static let heroClear = fixed(0x0F172A)      // Deep tactical slate for clear sky
