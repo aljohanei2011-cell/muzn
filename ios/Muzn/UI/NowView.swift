@@ -88,7 +88,7 @@ struct NowView: View {
             ForEach(order, id: \.self) { k in card(k, f) }
             footer(f)
         }
-        .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 100)
+        .padding(.horizontal, 16).padding(.top, 56).padding(.bottom, 100)
     }
 
     private func wideBody(_ f: Forecast) -> some View {
@@ -195,7 +195,7 @@ struct NowView: View {
             heroTiles(f)
             heroActions(f)
         }
-        .padding(.horizontal, 6).padding(.top, 10).padding(.bottom, 4)
+        .padding(.horizontal, 6).padding(.top, 16).padding(.bottom, 4)
     }
 
     private func heroHeader(_ f: Forecast, dusty: Bool) -> some View {
@@ -209,8 +209,8 @@ struct NowView: View {
         let feelsText: String = "المحسوسة " + Fmt.t(c.feels) + rangeText
         return HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).mFont(15, .semibold).foregroundStyle(.white.opacity(0.85))
-                Text(tempText).mFont(128, .bold).monospacedDigit().foregroundStyle(.white)
+                Text(title).mFont(17, .semibold).foregroundStyle(.white)
+                Text(tempText).mFont(104, .bold).monospacedDigit().foregroundStyle(.white)
                     .contentTransition(.numericText())
                     .shadow(color: .black.opacity(0.35), radius: 18, y: 6)
                 Text(feelsText).mFont(14).foregroundStyle(.white.opacity(0.8))

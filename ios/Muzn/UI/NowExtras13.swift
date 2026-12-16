@@ -49,14 +49,14 @@ struct InfoLineCard: View {
     var text: String
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).mFont(20).foregroundStyle(Theme.accentText).frame(width: 26)
+            Image(systemName: icon).mFont(20).foregroundStyle(Theme.gold).frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).mFont(12).foregroundStyle(Theme.text2)
-                Text(text).mFont(14, .medium).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                Text(title).mFont(12).foregroundStyle(.white.opacity(0.7))
+                Text(text).mFont(14, .medium).foregroundStyle(.white).multilineTextAlignment(.leading)
             }
             Spacer(minLength: 0)
         }
-        .card()
+        .darkCard()
     }
 }
 

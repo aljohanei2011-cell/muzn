@@ -31,28 +31,28 @@ struct PrayerCard: View {
         let next = times.firstIndex { $0 > now }
         VStack(alignment: .leading, spacing: 4) {
             CardTitle(title: "مواقيت الصلاة",
-                      trailing: next.map { "\(Muzn20.prayerNames[$0]) بعد \(WxCore.span(Int(times[$0].timeIntervalSince(now) / 60), ar: true))" })
+                      trailing: next.map { "\(Muzn20.prayerNames[$0]) بعد \(WxCore.span(Int(times[$0].timeIntervalSince(now) / 60), ar: true))" }, onDark: true)
             ForEach(times.indices, id: \.self) { i in
                 let t = times[i], isNext = i == next
                 let h = f.hours.min { abs($0.time.timeIntervalSince(t)) < abs($1.time.timeIntervalSince(t)) }
                 HStack(spacing: 6) {
                     Text(Muzn20.prayerNames[i]).mFont(14, isNext ? .semibold : .regular)
-                        .foregroundStyle(isNext ? Theme.accentText : Theme.text)
+                        .foregroundStyle(isNext ? Theme.gold : .white)
                     Spacer()
                     if let h {
                         WxGlyph(code: h.code, day: h.isDay, size: 18)
-                        Text(Fmt.t(h.temp)).mFont(13).foregroundStyle(Theme.text2).padding(.trailing, 10)
+                        Text(Fmt.t(h.temp)).mFont(13).foregroundStyle(.white.opacity(0.7)).padding(.trailing, 10)
                     }
-                    Text(Fmt.clock(t)).mFont(14, .medium).foregroundStyle(isNext ? Theme.accentText : Theme.text)
+                    Text(Fmt.clock(t)).mFont(14, .medium).foregroundStyle(isNext ? Theme.gold : .white)
                 }
                 .padding(.horizontal, 8).frame(minHeight: 36)
-                .background(isNext ? Theme.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 10))
+                .background(isNext ? Color.white.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 10))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(Muzn20.prayerNames[i]) \(Fmt.clock(t))" + (h.map { "، \(Fmt.t($0.temp))" } ?? ""))
             }
-            Text("تقويم أم القرى، محسوبة على جهازك لموقع \(p.name).").mFont(11).foregroundStyle(Theme.text2)
+            Text("تقويم أم القرى، محسوبة على جهازك لموقع \(p.name).").mFont(11).foregroundStyle(.white.opacity(0.65))
         }
-        .card()
+        .darkCard()
     }
 }
 

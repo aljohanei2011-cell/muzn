@@ -125,11 +125,12 @@ struct Chip: View {
 struct CardTitle: View {
     let title: String
     var trailing: String? = nil
+    var onDark = false
     var body: some View {
         HStack {
-            Text(title).mFont(15, .semibold).foregroundStyle(Theme.text)
+            Text(title).mFont(15, .semibold).foregroundStyle(onDark ? Color.white : Theme.text)
             Spacer()
-            if let trailing { Text(trailing).mFont(12).foregroundStyle(Theme.text2) }
+            if let trailing { Text(trailing).mFont(12).foregroundStyle(onDark ? Color.white.opacity(0.7) : Theme.text2) }
         }
     }
 }

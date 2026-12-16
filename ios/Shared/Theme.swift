@@ -94,6 +94,17 @@ extension View {
             )
             .shadow(color: .black.opacity(0.06), radius: 14, y: 6)
     }
+
+    /// Dark glass card matching the 2.5 rainy-night sky (2.5.1).
+    func darkCard(padding: CGFloat = 16, radius: CGFloat = 26) -> some View {
+        self.padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .stroke(.white.opacity(0.14), lineWidth: 1)
+            )
+    }
 }
 
 enum Fmt {
