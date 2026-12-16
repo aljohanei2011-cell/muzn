@@ -166,3 +166,46 @@ extension Fmt {
         return MuznCore.utci(tC: h.temp, rh: h.humidity, windKmh: h.wind, mrtC: mrt)
     }
 }
+
+// MARK: 3.1 cards — same exact glass, IBM Plex (mFont), both modes via Theme.
+
+struct AirCard: View {
+    let air: AirNow
+    private var label: String { air.aqi <= 20 ? "جيدة" : air.aqi <= 40 ? "مقبولة" : air.aqi <= 60 ? "متوسطة" : air.aqi <= 80 ? "سيئة" : "سيئة جدًا" }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            CardTitle(title: "جودة الهواء", trailing: "CAMS")
+            Text("\(label) · المؤشر \(Int(air.aqi.rounded()))").mFont(17, .semibold).foregroundStyle(Theme.text)
+            Text([air.pm25.map { String(format: "PM2.5 %.0f", $0) }, air.pm10.map { String(format: "PM10 %.0f", $0) },
+                  air.dust.map { String(format: "الغبار %.0f ميكروغرام", $0) }].compactMap { $0 }.joined(separator: " · "))
+                .mFont(12).foregroundStyle(Theme.text2)
+        }.card()
+    }
+}
+
+struct YanbuSeaCard: View {
+    let sea: SeaNow
+    let wind: Double?
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            CardTitle(title: "بحر ينبع", trailing: "Open-Meteo Marine")
+            Text("البحر " + MuznCore.seaState(waveM: sea.wave)).mFont(17, .semibold).foregroundStyle(Theme.text)
+            Text([String(format: "الموج %.1f م", sea.wave), sea.water.map { "الماء " + Fmt.t($0) },
+                  wind.map { String(format: "رياح البحر حتى %.0f كم/س", $0) }].compactMap { $0 }.joined(separator: " · "))
+                .mFont(12).foregroundStyle(Theme.text2)
+        }.card()
+    }
+}
+
+struct RoadYMCard: View {
+    let road: RoadStatus
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            CardTitle(title: "طريق ينبع والمدينة", trailing: "الآن")
+            Text(road.verdict).mFont(17, .semibold)
+                .foregroundStyle(road.level == 0 ? Theme.text : road.level == 1 ? Theme.gold : Theme.red)
+            Text(road.detail).mFont(12).foregroundStyle(Theme.text2)
+            Text("من طقس النقاط الثلاث فقط، لا يغني عن إنذارات الأرصاد وحالة الأودية.").mFont(10).foregroundStyle(Theme.text2)
+        }.card()
+    }
+}

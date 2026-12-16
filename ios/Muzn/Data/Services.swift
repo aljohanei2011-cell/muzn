@@ -14,6 +14,45 @@ enum Services {
         return API.ints(h["time"]).enumerated().compactMap { i, t in (v[safe: i] ?? nil).map { DustHour(time: API.date(t), dust: $0) } }
     }
 
+    // MARK: 3.1 air quality, Yanbu sea wind, Yanbu–Madinah road (weather only)
+
+    static func airQuality(lat: Double, lon: Double) async -> AirNow? {
+        var q = API.ll(lat, lon); q["current"] = "european_aqi,pm2_5,pm10,dust"
+        guard let o = try? await API.json(API.url("https://air-quality-api.open-meteo.com/v1/air-quality", q)),
+              let c = o["current"] as? [String: Any],
+              let aqi = (c["european_aqi"] as? NSNumber)?.doubleValue else { return nil }
+        func n(_ k: String) -> Double? { (c[k] as? NSNumber)?.doubleValue }
+        return AirNow(aqi: aqi, pm25: n("pm2_5"), pm10: n("pm10"), dust: n("dust"))
+    }
+
+    static func yanbuWind() async -> Double? {
+        var q = API.ll(24.09, 38.06); q["current"] = "wind_speed_10m,wind_gusts_10m"
+        guard let o = try? await API.json(API.url("https://api.open-meteo.com/v1/forecast", q)),
+              let c = o["current"] as? [String: Any] else { return nil }
+        return (c["wind_gusts_10m"] as? NSNumber)?.doubleValue ?? (c["wind_speed_10m"] as? NSNumber)?.doubleValue
+    }
+
+    /// Current weather at Yanbu, mid-road and Madinah, as one driving verdict.
+    static func roadYanbuMadinah() async -> RoadStatus? {
+        let pts = [(24.09, 38.06, "ينبع"), (24.35, 38.90, "منتصف الطريق"), (24.47, 39.61, "المدينة")]
+        var worst = 0; var notes: [String] = []
+        for (lat, lon, name) in pts {
+            var q = API.ll(lat, lon); q["current"] = "precipitation,wind_gusts_10m,visibility,weather_code"
+            guard let o = try? await API.json(API.url("https://api.open-meteo.com/v1/forecast", q)),
+                  let c = o["current"] as? [String: Any] else { continue }
+            func n(_ k: String) -> Double { (c[k] as? NSNumber)?.doubleValue ?? 0 }
+            let precip = n("precipitation"), gust = n("wind_gusts_10m"), vis = n("visibility")
+            var level = 0
+            if precip >= 2 || gust >= 60 || (vis > 0 && vis < 1000) { level = 2 }
+            else if precip > 0.1 || gust >= 40 || (vis > 0 && vis < 4000) { level = 1 }
+            worst = max(worst, level)
+            if level > 0 { notes.append(name + (precip > 0.1 ? " مطر" : gust >= 40 ? " رياح قوية" : " رؤية منخفضة")) }
+        }
+        let verdict = ["الطريق صافٍ", "امشِ بحذر", "الأفضل تأجيل السفر"][worst]
+        let detail = notes.isEmpty ? "لا مطر ولا رياح قوية على ينبع والمدينة ومنتصف الطريق الآن." : notes.joined(separator: " · ")
+        return RoadStatus(verdict: verdict, detail: detail, level: worst)
+    }
+
     // MARK: Normals (ERA5, 1991–last year), cached per place for 90 days
 
     static func normals(lat: Double, lon: Double) async -> [MuznCore.NormalDay]? {

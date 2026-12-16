@@ -126,6 +126,11 @@ struct Extras: Codable {
     var lightningAge: Int? = nil
     var records: String? = nil
     var verify: String? = nil
+    // 3.1
+    var air: AirNow? = nil
+    var yanbuSea: SeaNow? = nil
+    var yanbuWind: Double? = nil
+    var roadYM: RoadStatus? = nil
 
     func dust(at t: Date) -> Int {
         guard let d = dust.min(by: { abs($0.time.timeIntervalSince(t)) < abs($1.time.timeIntervalSince(t)) }),

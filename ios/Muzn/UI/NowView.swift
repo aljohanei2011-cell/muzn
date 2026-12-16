@@ -94,6 +94,9 @@ struct NowView: View {
         case "garden": return AnyView(GardenCard(f: f))
         case "solar": return AnyView(SolarCard(f: f))
         case "moon": return AnyView(MoonCard())
+        case "air": return AnyView(store.extra.air.map { AirCard(air: $0) })
+        case "yanbuSea": return AnyView(store.extra.yanbuSea.map { YanbuSeaCard(sea: $0, wind: store.extra.yanbuWind) })
+        case "roadYM": return AnyView(store.extra.roadYM.map { RoadYMCard(road: $0) })
         default: return AnyView(EmptyView())
         }
     }

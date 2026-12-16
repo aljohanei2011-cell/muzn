@@ -122,6 +122,10 @@ final class Store: NSObject, ObservableObject, CLLocationManagerDelegate {
         async let past = Services12.pastRain(lat: p.lat, lon: p.lon)
         async let tide = Services13.tide(lat: p.lat, lon: p.lon)
         async let flash = Services13.lightning(lat: p.lat, lon: p.lon)
+        async let air = Services.airQuality(lat: p.lat, lon: p.lon)
+        async let ySea = Services12.sea(lat: 24.09, lon: 38.06)
+        async let yWind = Services.yanbuWind()
+        async let roadYM = Services.roadYanbuMadinah()
         if let f = await fc {
             forecasts[p.id] = f; failed = false; offline = false
             Disk.save(f, "fc_\(p.id).json")
@@ -139,6 +143,7 @@ final class Store: NSObject, ObservableObject, CLLocationManagerDelegate {
         e.sea = await sea
         if let pr = await past { e.pastDay = pr.day; e.pastWeek = pr.week }
         e.tide = await tide
+        e.air = await air; e.yanbuSea = await ySea; e.yanbuWind = await yWind; e.roadYM = await roadYM
         if let l = await flash, l.km <= 100 { e.lightningKm = l.km; e.lightningAge = l.ageMin } else { e.lightningKm = nil; e.lightningAge = nil }
         if let f = forecasts[p.id] { Verify.record(place: p, forecast: f) }
         e.verify = await Services13.verify(place: p, station: e.observation?.id)
