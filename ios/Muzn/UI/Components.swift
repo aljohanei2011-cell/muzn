@@ -127,7 +127,8 @@ struct CardTitle: View {
     var trailing: String? = nil
     var onDark = false
     var body: some View {
-        HStack {
+        HStack(spacing: 10) {
+            if let sym = FeatureIcon.symbol(for: title) { FeatureIcon(system: sym, gold: title.contains("صلاة") || title.contains("شمس"), size: 36) }
             Text(title).mFont(15, .semibold).foregroundStyle(onDark ? Color.white : Theme.text)
             Spacer()
             if let trailing { Text(trailing).mFont(12).foregroundStyle(onDark ? Color.white.opacity(0.7) : Theme.text2) }
@@ -139,10 +140,10 @@ struct IconCircle: View {
     let system: String
     var label: String
     var body: some View {
-        Image(systemName: system).mFont(17, .medium)
+        Image(systemName: system).font(.system(size: 19, weight: .light))
             .frame(width: 48, height: 48)
             .exactGlassCircle()
-            .foregroundStyle(Theme.text)
+            .foregroundStyle(Theme.cyan)
             .accessibilityLabel(label)
     }
 }

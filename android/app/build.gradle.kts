@@ -14,8 +14,8 @@ android {
         applicationId = "app.muzn"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "2.8"
+        versionCode = 17
+        versionName = "2.9"
         // Arabic only: drop other languages from libraries to keep the app small.
         resourceConfigurations += listOf("ar")
     }

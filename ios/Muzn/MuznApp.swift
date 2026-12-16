@@ -27,7 +27,7 @@ struct MuznApp: App {
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: store.settings.westernDigits ? "ar-u-nu-latn" : "ar"))
                 .tint(Theme.accent)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(store.settings.appearance == "light" ? .light : store.settings.appearance == "dark" ? .dark : nil)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .task {
                     store.locate()

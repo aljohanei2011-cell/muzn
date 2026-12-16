@@ -149,8 +149,8 @@ struct NowView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
-                    Image(systemName: "cloud.rain.fill").mFont(26).foregroundStyle(.white)
-                    Text("مُزن").mFont(30, .bold).foregroundStyle(.white)
+                    Image(systemName: "cloud.rain.fill").mFont(26).foregroundStyle(Theme.text)
+                    Text("مُزن").mFont(30, .bold).foregroundStyle(Theme.text)
                 }
                 Text("طقس " + store.selected.name).mFont(12).foregroundStyle(Theme.cyan)
             }
@@ -214,16 +214,16 @@ struct NowView: View {
         if let d = f.today { rangeText = "الصغرى " + Fmt.t(d.tMin) + "  |  الكبرى " + Fmt.t(d.tMax) }
         return VStack(spacing: 2) {
             HStack(spacing: 6) {
-                Image(systemName: "mappin").mFont(22).foregroundStyle(.white)
-                Text(store.selected.name).mFont(34, .bold).foregroundStyle(.white).lineLimit(1)
+                Image(systemName: "mappin").mFont(22).foregroundStyle(Theme.text)
+                Text(store.selected.name).mFont(34, .bold).foregroundStyle(Theme.text).lineLimit(1)
             }
             Text(dateText).mFont(15).foregroundStyle(Theme.cyan)
-            Text(Fmt.t(c.temp)).font(.custom("IBMPlexSansArabic-Light", size: 132)).monospacedDigit().foregroundStyle(.white)
+            Text(Fmt.t(c.temp)).font(.custom("IBMPlexSansArabic-Light", size: 132)).monospacedDigit().foregroundStyle(Theme.text)
                 .contentTransition(.numericText()).shadow(color: .black.opacity(0.35), radius: 18, y: 6)
                 .padding(.vertical, -18)
             HStack(spacing: 8) {
                 WxGlyph(code: c.code, day: c.isDay, dusty: dusty, size: 34, onDark: true)
-                Text(Fmt.condition(c.code)).mFont(26, .semibold).foregroundStyle(.white)
+                Text(Fmt.condition(c.code)).mFont(26, .semibold).foregroundStyle(Theme.text)
             }
             Text(rangeText).mFont(15).foregroundStyle(Theme.cyan)
         }
@@ -251,7 +251,7 @@ struct NowView: View {
             let label: String = hasWarn ? "تنبيه جوي نشط" : (precip > 0.1 ? "هطول الآن" : "أجواء مغبّرة")
             HStack(spacing: 5) {
                 Circle().fill(dotColor).frame(width: 7, height: 7)
-                Text(label).mFont(12, .semibold).foregroundStyle(.white)
+                Text(label).mFont(12, .semibold).foregroundStyle(Theme.text)
             }
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background(.white.opacity(0.14), in: Capsule())
@@ -263,15 +263,15 @@ struct NowView: View {
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Image(systemName: "wind").mFont(18).foregroundStyle(.white)
+                    Image(systemName: "wind").mFont(18).foregroundStyle(Theme.text)
                         .frame(width: 44, height: 44).exactGlassCircle()
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("الرياح").mFont(16, .semibold).foregroundStyle(.white)
+                        Text("الرياح").mFont(16, .semibold).foregroundStyle(Theme.text)
                         Text(Fmt.dir(c.windDir)).mFont(12).foregroundStyle(Theme.cyan)
                     }
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("\(Int(c.wind.rounded()))").font(.custom("IBMPlexSansArabic-Light", size: 48)).foregroundStyle(.white)
+                    Text("\(Int(c.wind.rounded()))").font(.custom("IBMPlexSansArabic-Light", size: 48)).foregroundStyle(Theme.text)
                     Text("كم/س").mFont(15).foregroundStyle(Theme.cyan)
                 }
                 Text("هبات حتى \(Int(c.gust.rounded())) كم/س").mFont(13).foregroundStyle(Theme.cyan)
@@ -280,20 +280,20 @@ struct NowView: View {
             .exactGlass(radius: 24)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Image(systemName: "drop").mFont(18).foregroundStyle(.white)
+                    Image(systemName: "drop").mFont(18).foregroundStyle(Theme.text)
                         .frame(width: 44, height: 44).exactGlassCircle()
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("الرطوبة").mFont(16, .semibold).foregroundStyle(.white)
+                        Text("الرطوبة").mFont(16, .semibold).foregroundStyle(Theme.text)
                         Text("نسبة الهواء").mFont(12).foregroundStyle(Theme.cyan)
                     }
                 }
-                Text("\(Int(c.humidity))%").font(.custom("IBMPlexSansArabic-Light", size: 48)).foregroundStyle(.white)
+                Text("\(Int(c.humidity))%").font(.custom("IBMPlexSansArabic-Light", size: 48)).foregroundStyle(Theme.text)
                 Capsule().fill(.white.opacity(0.15)).frame(height: 4)
                     .overlay(alignment: .leading) {
                         Capsule().fill(LinearGradient(colors: [Theme.cyan, Theme.gold], startPoint: .leading, endPoint: .trailing))
                             .frame(width: max(8, 120 * c.humidity / 100), height: 4)
                     }
-                Text("نقطة الندى " + Fmt.t(c.dew)).mFont(13).foregroundStyle(.white.opacity(0.85))
+                Text("نقطة الندى " + Fmt.t(c.dew)).mFont(13).foregroundStyle(Theme.text.opacity(0.85))
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(16)
             .exactGlass(radius: 24)
@@ -307,7 +307,7 @@ struct NowView: View {
             HStack {
                 HStack(spacing: 6) {
                     Image(systemName: "drop.fill").mFont(14).foregroundStyle(Theme.cyan)
-                    Text("أمطار الساعات القادمة").mFont(16, .semibold).foregroundStyle(.white)
+                    Text("أمطار الساعات القادمة").mFont(16, .semibold).foregroundStyle(Theme.text)
                 }
                 Spacer()
                 Text("اليوم").mFont(13).foregroundStyle(Theme.cyan)
@@ -316,10 +316,10 @@ struct NowView: View {
             HStack(spacing: 4) {
                 ForEach(Array(hours.enumerated()), id: \.element.id) { i, h in
                     VStack(spacing: 6) {
-                        Text(i == 0 ? "الآن" : Fmt.hour(h.time)).mFont(13).foregroundStyle(i == 0 ? Theme.cyan : .white.opacity(0.9))
+                        Text(i == 0 ? "الآن" : Fmt.hour(h.time)).mFont(13).foregroundStyle(i == 0 ? Theme.cyan : Theme.text.opacity(0.9))
                         WxGlyph(code: h.code, day: h.isDay, size: 30, onDark: true)
                         Text("\(Int(h.prob))%").mFont(14, .medium).foregroundStyle(Theme.cyan)
-                        Text(Fmt.t(h.temp)).mFont(14).foregroundStyle(.white)
+                        Text(Fmt.t(h.temp)).mFont(14).foregroundStyle(Theme.text)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -339,7 +339,7 @@ struct NowView: View {
                 Image(systemName: icon).mFont(13).foregroundStyle(Theme.cyan)
                 Text(title).mFont(13).foregroundStyle(.white.opacity(0.8))
             }
-            Text(value).mFont(26, .bold).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).mFont(26, .bold).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
             Text(detail).mFont(12).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

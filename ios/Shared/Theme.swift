@@ -16,23 +16,23 @@ enum Theme {
     }
     static func fixed(_ hex: UInt32) -> Color { Color(UIColor(hex: hex)) }
 
-    static let bg = fixed(0x070D1F)
+    static let bg = dyn(0xF6E8D8, 0x070D1F)
     static let card = Color(red: 0.10, green: 0.22, blue: 0.42).opacity(0.30)
-    static let card2 = Color.white.opacity(0.10)
-    static let line = fixed(0x33506E)
-    static let text = fixed(0xF2F4F8)
-    static let text2 = fixed(0xA7C4DE)
+    static let card2 = dyn(0xFFFFFF, 0xFFFFFF).opacity(0.35)
+    static let line = dyn(0xC9B79C, 0x33506E)
+    static let text = dyn(0x1D2A3A, 0xF2F4F8)
+    static let text2 = dyn(0x5A6B7D, 0xA7C4DE)
     static let hero = fixed(0x0B1B33)
     static let heroText2 = fixed(0xA7ADBC)
     static let accent = fixed(0x5146E5)
     static let accentText = fixed(0xA5A0FF)
-    static let accentSoft = Color.white.opacity(0.10)
-    static let rain = fixed(0x7CC9E8)
-    static let rainDeep = fixed(0x7CC9E8)
-    static let rainSoft = Color.white.opacity(0.08)
-    static let cyan = fixed(0x4FB3DC)
+    static let accentSoft = dyn(0xE4E0FF, 0x2A2660)
+    static let rain = dyn(0x1E7FA8, 0x7CC9E8)
+    static let rainDeep = dyn(0x166B8F, 0x7CC9E8)
+    static let rainSoft = dyn(0xDCEFF8, 0x16324A)
+    static let cyan = dyn(0x1E7FA8, 0x4FB3DC)
     static let amber = fixed(0xF5B53D)
-    static let gold = fixed(0xE8C46A)
+    static let gold = dyn(0x9A7414, 0xE8C46A)
     static let dust = fixed(0xC2852B)
     static let green = fixed(0x6FD39A)
     static let orange = fixed(0xF5B53D)
@@ -98,14 +98,14 @@ extension View {
     /// a deep soft shadow. `gold` swaps the border/sheen tint for the decision bar.
     func exactGlass(radius: CGFloat = 26, gold: Bool = false) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let tint: Color = gold ? Theme.gold : .white
+        let tint: Color = gold ? Theme.gold : Theme.dyn(0xFFFFFF, 0xFFFFFF)
         return self
             .background {
                 ZStack {
                     shape.fill(.ultraThinMaterial.opacity(0.55))
                     shape.fill(LinearGradient(
-                        colors: [Color(red: 0.10, green: 0.22, blue: 0.42).opacity(0.34),
-                                 Color(red: 0.03, green: 0.08, blue: 0.20).opacity(0.42)],
+                        colors: [Theme.dyn(0xFFFFFF, 0x1A385F).opacity(0.42),
+                                 Theme.dyn(0xFFF4E2, 0x08142E).opacity(0.48)],
                         startPoint: .top, endPoint: .bottom))
                     shape.fill(LinearGradient(
                         colors: [tint.opacity(gold ? 0.16 : 0.20), tint.opacity(0.05), .clear],
@@ -123,7 +123,7 @@ extension View {
                     .frame(height: 1).padding(.horizontal, radius)
                     .offset(y: 0.5).clipShape(shape)
             }
-            .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
+            .shadow(color: Theme.dyn(0xB98A4A, 0x000000).opacity(0.28), radius: 18, y: 10)
             .shadow(color: Color(red: 0.05, green: 0.15, blue: 0.35).opacity(0.35), radius: 6, y: 2)
     }
 
@@ -147,16 +147,25 @@ extension View {
 /// 2.8: the approved 2.7 night photo behind every page, with a navy veil
 /// so glass cards and white IBM Plex text stay readable.
 struct NightBackground: View {
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         ZStack {
             Theme.bg
-            if let url = [nil, "Resources", "Resources/Fonts", "Fonts"].compactMap({ Bundle.main.url(forResource: "muzn-night-bg", withExtension: "jpg", subdirectory: $0) }).first,
+            if scheme == .light {
+                LinearGradient(colors: [Theme.fixed(0xBFE0F2), Theme.fixed(0xF6D9B8), Theme.fixed(0xF2C49B)],
+                               startPoint: .top, endPoint: .bottom)
+                Circle().fill(Theme.fixed(0xFFD98A).opacity(0.85)).frame(width: 180, height: 180)
+                    .blur(radius: 40).offset(x: 110, y: -260)
+            }
+            if scheme == .dark, let url = [nil, "Resources", "Resources/Fonts", "Fonts"].compactMap({ Bundle.main.url(forResource: "muzn-night-bg", withExtension: "jpg", subdirectory: $0) }).first,
                let img = UIImage(contentsOfFile: url.path) {
                 Image(uiImage: img).resizable().scaledToFill()
             }
-            LinearGradient(colors: [Color(red: 0.02, green: 0.05, blue: 0.14).opacity(0.55),
-                                    Color(red: 0.02, green: 0.05, blue: 0.14).opacity(0.78)],
-                           startPoint: .top, endPoint: .bottom)
+            if scheme == .dark {
+                LinearGradient(colors: [Color(red: 0.02, green: 0.05, blue: 0.14).opacity(0.55),
+                                        Color(red: 0.02, green: 0.05, blue: 0.14).opacity(0.78)],
+                               startPoint: .top, endPoint: .bottom)
+            }
         }
         .ignoresSafeArea()
     }
@@ -266,4 +275,29 @@ private struct ScaledFont: ViewModifier {
 extension View {
     /// Same as `.font(.system(size:weight:))` but grows and shrinks with the system text size.
     func mFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> some View { modifier(ScaledFont(size: size, weight: weight)) }
+}
+
+/// 2.9: thin line feature icon inside the same exact glass circle (cyan/gold).
+struct FeatureIcon: View {
+    let system: String
+    var gold = false
+    var size: CGFloat = 44
+    var body: some View {
+        Image(systemName: system)
+            .font(.system(size: size * 0.42, weight: .light))
+            .foregroundStyle(gold ? Theme.gold : Theme.cyan)
+            .frame(width: size, height: size)
+            .exactGlassCircle()
+            .accessibilityHidden(true)
+    }
+    /// Icon for a card title, by keyword; nil keeps the plain title.
+    static func symbol(for title: String) -> String? {
+        let map: [(String, String)] = [("مطر", "cloud.rain"), ("رياح", "wind"), ("رطوبة", "humidity"),
+            ("صلاة", "moon.stars"), ("رادار", "dot.radiowaves.left.and.right"), ("نموذج", "chart.bar"),
+            ("نماذج", "chart.bar"), ("قمر", "moon"), ("شروق", "sunrise"), ("غروب", "sunset"),
+            ("برق", "bolt"), ("بَرَد", "cloud.hail"), ("برد", "cloud.hail"), ("ضغط", "gauge"),
+            ("رؤية", "eye"), ("غبار", "aqi.medium"), ("بحر", "water.waves"), ("طريق", "road.lanes"),
+            ("حرارة", "thermometer.medium"), ("شمس", "sun.max"), ("مدينة", "mappin"), ("مدن", "mappin")]
+        return map.first { title.contains($0.0) }?.1
+    }
 }

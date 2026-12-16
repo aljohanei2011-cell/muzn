@@ -193,6 +193,8 @@ struct Settings: Codable, Equatable {
     var animatedSky = true
     /// 1.5: Western digits (123) instead of Arabic-Indic (١٢٣) in dates.
     var westernDigits = false
+    /// 2.9: appearance: system | light (dawn) | dark (night).
+    var appearance = "system"
     /// 2.0: solar system size (kWp, 0 = none) and lightning alert distance (km).
     var solarKWp = 0.0
     var lightningAlertKm = 25
@@ -224,6 +226,7 @@ struct Settings: Codable, Equatable {
         hiddenCards = try c.decodeIfPresent([String].self, forKey: .hiddenCards) ?? s.hiddenCards
         animatedSky = try c.decodeIfPresent(Bool.self, forKey: .animatedSky) ?? s.animatedSky
         westernDigits = try c.decodeIfPresent(Bool.self, forKey: .westernDigits) ?? s.westernDigits
+        appearance = try c.decodeIfPresent(String.self, forKey: .appearance) ?? s.appearance
         solarKWp = try c.decodeIfPresent(Double.self, forKey: .solarKWp) ?? s.solarKWp
         lightningAlertKm = try c.decodeIfPresent(Int.self, forKey: .lightningAlertKm) ?? s.lightningAlertKm
     }

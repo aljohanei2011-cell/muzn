@@ -65,6 +65,9 @@ struct SettingsView: View {
                     Picker("الطاقة الشمسية: قدرة ألواحك", selection: $store.settings.solarKWp) {
                         Text("لا يوجد").tag(0.0); Text("3 ك.و").tag(3.0); Text("5 ك.و").tag(5.0); Text("10 ك.و").tag(10.0); Text("15 ك.و").tag(15.0)
                     }
+                    Picker("المظهر", selection: $store.settings.appearance) {
+                        Text("حسب النظام").tag("system"); Text("فاتح فجري").tag("light"); Text("داكن ليلي").tag("dark")
+                    }
                     Toggle("سماء متحركة خلف «الآن»", isOn: $store.settings.animatedSky)
                     Toggle("أرقام غربية في التواريخ (123)", isOn: $store.settings.westernDigits)
                     Button { desk = true } label: { Label("وضع الشاشة", systemImage: "rectangle.on.rectangle") }
