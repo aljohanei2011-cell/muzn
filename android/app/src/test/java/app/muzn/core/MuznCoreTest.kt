@@ -183,11 +183,11 @@ class MuznCoreTest {
 
     @Test fun muzn33() {
         val order = listOf("warnings", "hero", "summary", "storm", "rain", "hourly", "wadis", "days", "garden", "activities")
-        val calm = M.arrangeCards(order, M.CardContext(), true)
+        val calm = M.arrangeCards(order, MuznCore.CardContext(), true)
         assertEquals(listOf("hero", "summary", "hourly", "days"), calm.first); assertEquals(listOf("rain", "wadis", "garden", "activities"), calm.second)
-        val wet = M.arrangeCards(order, M.CardContext(rainSoon = true, warnings = true, storm = true, heat = true), true)
+        val wet = M.arrangeCards(order, MuznCore.CardContext(rainSoon = true, warnings = true, storm = true, heat = true), true)
         assertEquals(listOf("warnings", "hero", "storm", "rain", "activities", "summary", "hourly", "days"), wet.first)
-        val hl = M.highlights(listOf(M.HighlightHour(9, 20.0, 0.0, 10.0, 20.0, 3.0), M.HighlightHour(15, 28.4, 1.2, 70.0, 50.0, 9.0)), 0, null)
+        val hl = M.highlights(listOf(MuznCore.HighlightHour(9, 20.0, 0.0, 10.0, 20.0, 3.0), MuznCore.HighlightHour(15, 28.4, 1.2, 70.0, 50.0, 9.0)), 0, null)
         assertEquals(listOf("مطر متوقع نحو 3 مساءً (1.2 مم)", "العظمى 28° والصغرى 20°", "هبات رياح تصل 50 كم/س"), hl)
         assertTrue(M.hiddenForInterests(M.interestCards.map { it.key }.toSet()).isEmpty())
         assertEquals(setOf("sea", "tide", "yanbuSea", "garden", "solar", "tools", "roadYM", "confidence", "odds", "weeks", "station", "facts", "models", "season"), M.hiddenForInterests(setOf("barr", "prayer")).toSet())

@@ -193,10 +193,10 @@ print("Muzn 2.1 tests passed")
 
 // Muzn 3.3
 let order33 = ["warnings", "hero", "summary", "storm", "rain", "hourly", "wadis", "days", "garden", "activities"]
-let calm = M.arrangeCards(order33, M.CardContext(), smart: true)
-check(calm.main == ["hero", "summary", "hourly", "days"] && calm.more == ["rain", "wadis", "garden", "activities"], "Calm \(calm)")
-let wet = M.arrangeCards(order33, M.CardContext(rainSoon: true, warnings: true, storm: true, heat: true), smart: true)
-check(wet.main == ["warnings", "hero", "storm", "rain", "activities", "summary", "hourly", "days"] && wet.more == ["wadis", "garden"], "Wet \(wet)")
+let calm33 = M.arrangeCards(order33, M.CardContext(), smart: true)
+check(calm33.main == ["hero", "summary", "hourly", "days"] && calm33.more == ["rain", "wadis", "garden", "activities"], "Calm \(calm33)")
+let wet33 = M.arrangeCards(order33, M.CardContext(rainSoon: true, warnings: true, storm: true, heat: true), smart: true)
+check(wet33.main == ["warnings", "hero", "storm", "rain", "activities", "summary", "hourly", "days"] && wet33.more == ["wadis", "garden"], "Wet \(wet33)")
 check(M.arrangeCards(order33, M.CardContext(rainSoon: true), smart: false).main == ["hero", "summary", "rain", "hourly", "days"], "Not smart")
 let hl = M.highlights([M.HighlightHour(hour: 9, temp: 20, precip: 0, prob: 10, gust: 20, uv: 3), M.HighlightHour(hour: 15, temp: 28.4, precip: 1.2, prob: 70, gust: 50, uv: 9)], dust: 0, warning: nil)
 check(hl == ["مطر متوقع نحو 3 مساءً (1.2 مم)", "العظمى 28° والصغرى 20°", "هبات رياح تصل 50 كم/س"], "Highlights \(hl)")
