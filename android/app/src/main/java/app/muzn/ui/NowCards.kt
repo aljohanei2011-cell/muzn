@@ -26,9 +26,9 @@ import app.muzn.data.Store
 /** The cards of «الآن», their names, default order, and the user's order and hidden set (Muzn 1.4). */
 object NowCards {
     val all = listOf(
-        "warnings" to "الإنذارات الرسمية", "hero" to "البطاقة الرئيسية", "summary" to "اليوم في جملة", "prayer" to "مواقيت الصلاة",
+        "warnings" to "الإنذارات الرسمية", "hero" to "البطاقة الرئيسية", "summary" to "أبرز اليوم", "prayer" to "مواقيت الصلاة",
         "storm" to "عاصفة تتجه نحوك",
-        "lightning" to "البرق القريب", "rain" to "تتبّع المطر", "tools" to "طقس الطريق وموعدي", "hourly" to "الساعات", "tiles" to "التفاصيل",
+        "lightning" to "البرق القريب", "rain" to "تتبّع المطر", "tools" to "طقس الطريق وموعدي", "hourly" to "الساعات", "rainwind" to "المطر والرياح", "tiles" to "التفاصيل",
         "wadis" to "الأودية", "activities" to "الأنشطة", "best" to "أفضل وقت للخروج", "garden" to "الحديقة", "solar" to "الطاقة الشمسية", "station" to "أقرب محطة رصد", "cyclones" to "الأعاصير",
         "sea" to "البحر", "tide" to "المد والجزر", "odds" to "الاحتمالات", "days" to "١٠ أيام", "weeks" to "الأسابيع القادمة",
         "season" to "التاريخ والموسم", "moon" to "القمر والشمس", "facts" to "دقة توقعنا والأرقام القياسية", "models" to "النماذج",
@@ -74,6 +74,19 @@ fun CardsOrderCard() = Card {
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) {
         Store.updateSettings(Store.settings.copy(cardOrder = emptyList(), hiddenCards = emptySet()))
     }, verticalAlignment = Alignment.CenterVertically) { Txt("الترتيب الافتراضي", 14, T.accentText) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) {
+        Store.updateSettings(Store.settings.copy(onboarded = false))
+    }, verticalAlignment = Alignment.CenterVertically) { Txt("اختيار الاهتمامات من جديد", 14, T.accentText) }
+    listOf("شاشة مركّزة" to true, "ترتيب ذكي حسب الحالة" to false).forEach { (label, focus) ->
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Txt(label, 14, modifier = Modifier.weight(1f))
+            Switch(if (focus) s.focusHome else s.smartOrder, { on ->
+                val cur = Store.settings
+                Store.updateSettings(if (focus) cur.copy(focusHome = on) else cur.copy(smartOrder = on))
+            }, colors = SwitchDefaults.colors(checkedTrackColor = T.accent, checkedThumbColor = Color.White))
+        }
+    }
+    Txt("المركّزة تعرض الأساسيات وتضع باقي البطاقات تحت «المزيد». الذكي يرفع بطاقة المطر أو العاصفة أو الحر إلى الأعلى حين تحدث.", 11, T.text2)
 }
 
 @Composable

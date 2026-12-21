@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -72,7 +73,8 @@ fun NowScreen(wide: Boolean, onTab: (Int) -> Unit, onSettings: () -> Unit, onMod
                 val cards = LinkedHashMap<String, @Composable () -> Unit>()
                 cards["warnings"] = { WarningsCard(e.warnings) }
                 cards["hero"] = { Hero(f, onTab, onModels) }
-                cards["summary"] = { DaySummary(f, e) }
+                cards["summary"] = { Highlights(f, e) }
+                cards["rainwind"] = { RainWindCard(f) }
                 cards["storm"] = { StormCard(e.storms) }
                 cards["lightning"] = { LightningInfo(e) }
                 cards["rain"] = { RainCard(f, onTab) }
@@ -96,7 +98,22 @@ fun NowScreen(wide: Boolean, onTab: (Int) -> Unit, onSettings: () -> Unit, onMod
                 cards["garden"] = { GardenCard(f) }
                 cards["solar"] = { SolarCard(f) }
                 cards["moon"] = { MoonCard(f) }
-                val order = NowCards.visible(Store.settings).filter { it in cards }
+                val visible = NowCards.visible(Store.settings).filter { it in cards }
+                val arranged = MuznCore.arrangeCards(visible, cardContext(f, e), Store.settings.smartOrder)
+                val order = if (Store.settings.focusHome) arranged.first else arranged.first + arranged.second
+                val more = if (Store.settings.focusHome) arranged.second else emptyList()
+                var showMore by remember { mutableStateOf(false) }
+                val moreBlock: @Composable () -> Unit = {
+                    if (more.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(22.dp)).background(T.card)
+                            .clickable(role = Role.Button) { showMore = !showMore }.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Txt(if (showMore) "إخفاء البطاقات الإضافية" else "المزيد (${more.size} بطاقة)", 14, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Txt(if (showMore) "▲" else "▼", 12, T.text2)
+                        }
+                        if (showMore) more.forEach { k -> cards.getValue(k)() }
+                    }
+                }
+                if (!Store.settings.onboarded) InterestsDialog()
                 if (Store.offline) Txt("بلا اتصال · آخر تحديث " + Fmt.ago(f.fetchedAt), 12, T.text2,
                     modifier = Modifier.clip(CircleShape).background(T.card2).padding(horizontal = 12.dp, vertical = 6.dp))
                 if (wide) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -104,11 +121,12 @@ fun NowScreen(wide: Boolean, onTab: (Int) -> Unit, onSettings: () -> Unit, onMod
                     listOf(order.take(half), order.drop(half)).forEachIndexed { i, col ->
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             col.forEach { k -> cards.getValue(k)() }
-                            if (i == 1) Footer(f)
                         }
                     }
-                } else {
+                }
+                if (wide) { moreBlock(); Footer(f) } else {
                     order.forEach { k -> cards.getValue(k)() }
+                    moreBlock()
                     Footer(f)
                 }
             }
@@ -223,6 +241,41 @@ private fun DaySummary(f: Forecast, e: Extras) {
     val text = MuznCore.daySummary(hs.map { MuznCore.SummaryHour(Time.hourOf(it.time), it.temp, it.precip, it.prob, it.gust, it.code) },
         hs.maxOfOrNull { e.dustAt(it.time) } ?: 0) ?: return
     InfoLineCard(Ico.sun, title, text)
+}
+
+/** 3.3: what is happening now, for the smart order. */
+private fun cardContext(f: Forecast, e: Extras): MuznCore.CardContext {
+    val now = System.currentTimeMillis()
+    val next3 = f.hours.filter { it.time >= now - 1_800_000 && it.time <= now + 3 * 3_600_000 }
+    val next12 = f.hours.filter { it.time >= now && it.time <= now + 12 * 3_600_000 }
+    return MuznCore.CardContext(
+        rainSoon = f.current.precip >= 0.1 || next3.any { it.precip >= 0.2 || it.prob >= 60 },
+        warnings = e.warnings.isNotEmpty(), storm = e.storms.isNotEmpty(),
+        lightning = (e.lightningKm ?: Double.MAX_VALUE) <= 50,
+        heat = (next12.maxOfOrNull { it.feels } ?: 0.0) >= 43,
+        wadiRisk = e.wadis.any { it.level >= 1 }, cyclones = e.cyclones.isNotEmpty())
+}
+
+/** 3.3: «أبرز اليوم», three short lines instead of one sentence. */
+@Composable
+private fun Highlights(f: Forecast, e: Extras) {
+    val now = System.currentTimeMillis()
+    fun hours(day: Int) = f.hours.filter { Time.dayDiff(it.time) == day && (day > 0 || it.time >= now - 3_600_000) }
+    val today = hours(0)
+    val (title, hs) = if (today.size >= 6) "أبرز اليوم" to today else "أبرز الغد" to hours(1)
+    val warn = e.warnings.firstOrNull()?.event
+    val lines = MuznCore.highlights(hs.map { MuznCore.HighlightHour(Time.hourOf(it.time), it.temp, it.precip, it.prob, it.gust, it.uv) },
+        hs.maxOfOrNull { e.dustAt(it.time) } ?: 0, warn)
+    if (lines.isEmpty()) return
+    Card(Modifier.semantics(mergeDescendants = true) {}) {
+        Txt(title, 12, T.text2)
+        lines.forEach { l ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(5.dp).clip(CircleShape).background(T.cyan))
+                Txt(l, 14, weight = FontWeight.Medium)
+            }
+        }
+    }
 }
 
 @Composable

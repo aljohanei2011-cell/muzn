@@ -122,7 +122,7 @@ struct WidgetBody: View {
         switch family {
         case .systemSmall: small
         case .systemMedium: medium
-        case .systemLarge: large
+        case .systemLarge, .systemExtraLarge: large
         case .accessoryCircular:
             // The ring fills with the rain expected in the next hour (full at 2 mm).
             Gauge(value: min(1, (e.rain1h ?? 0) / 2)) {
@@ -245,7 +245,7 @@ extension WidgetBody {
             }
             if !e.hours.isEmpty {
                 HStack(spacing: 6) {
-                    ForEach(Array(e.hours.prefix(8).enumerated()), id: \.offset) { _, h in
+                    ForEach(Array(e.hours.prefix(family == .systemExtraLarge ? 12 : 8).enumerated()), id: \.offset) { _, h in
                         VStack(spacing: 2) {
                             Text(Fmt.hour(h.time)).font(.system(size: 10)).foregroundStyle(fg2)
                             WxGlyph(code: h.code, day: h.isDay, size: 20, onDark: true)
@@ -320,7 +320,7 @@ struct MuznWidget: Widget {
         }
         .configurationDisplayName("مُزن")
         .description("الحرارة الآن والمطر في الساعتين القادمتين، وعلى شاشة القفل حلقة المطر للساعة القادمة.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge, .accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }
 

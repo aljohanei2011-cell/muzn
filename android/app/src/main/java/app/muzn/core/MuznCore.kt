@@ -928,4 +928,78 @@ object MuznCore {
         val spread = minTemp - dewPoint
         return if (spread <= 2) "ندى غزير متوقع قبيل الفجر على الخيام والأغراض." else if (spread <= 4) "ندى خفيف محتمل قبيل الفجر." else "ليلة جافة، لا ندى متوقع."
     }
+
+    // Muzn 3.3: focused «الآن», smart card order, today's highlights, onboarding interests
+
+    data class CardContext(val rainSoon: Boolean = false, val warnings: Boolean = false, val storm: Boolean = false, val lightning: Boolean = false,
+                           val heat: Boolean = false, val wadiRisk: Boolean = false, val cyclones: Boolean = false, val badAir: Boolean = false)
+
+    /** Cards always on the main page of «الآن». */
+    val essentialCards = setOf("warnings", "hero", "summary", "barr", "prayer", "tools", "hourly", "rainwind", "days")
+    /** Cards that only mean something while their event is happening; hidden entirely otherwise. */
+    val eventCards = setOf("warnings", "storm", "lightning", "cyclones")
+
+    private fun activeCards(c: CardContext) = buildList {
+        if (c.warnings) add("warnings"); if (c.storm) add("storm"); if (c.lightning) add("lightning"); if (c.rainSoon) add("rain")
+        if (c.wadiRisk) add("wadis"); if (c.cyclones) add("cyclones"); if (c.heat) add("activities"); if (c.badAir) add("air")
+    }
+
+    /** Splits the user's visible cards into the main page and «المزيد»; with [smart], active cards move up under the hero. */
+    fun arrangeCards(order: List<String>, c: CardContext, smart: Boolean): Pair<List<String>, List<String>> {
+        val active = activeCards(c)
+        val shown = order.filter { it !in eventCards || it in active }
+        var main = shown.filter { it in essentialCards || it in active }
+        val more = shown.filter { it !in main }
+        if (smart) {
+            val boosted = active.filter { it in main && it != "warnings" }
+            val rest = main.filter { it !in boosted && it != "warnings" && it != "hero" }
+            main = (if ("warnings" in main) listOf("warnings") else emptyList()) + (if ("hero" in main) listOf("hero") else emptyList()) + boosted + rest
+        }
+        return main to more
+    }
+
+    data class HighlightHour(val hour: Int, val temp: Double, val precip: Double, val prob: Double, val gust: Double, val uv: Double)
+
+    fun hourName(h: Int) = when { h == 0 -> "منتصف الليل"; h == 12 -> "الظهر"; h < 12 -> "$h صباحاً"; else -> "${h - 12} مساءً" }
+
+    /** «أبرز اليوم»: up to three short lines (rain, temperatures, the one thing to watch). */
+    fun highlights(hs: List<HighlightHour>, dust: Int, warning: String?): List<String> {
+        if (hs.isEmpty()) return emptyList()
+        val out = mutableListOf<String>()
+        val w = hs.firstOrNull { it.precip >= 0.2 || it.prob >= 50 }
+        if (w != null) {
+            val sum = hs.sumOf { it.precip }
+            out += if (sum >= 0.1) "مطر متوقع نحو ${hourName(w.hour)} (${String.format(java.util.Locale.US, "%.1f", sum)} مم)" else "فرصة مطر نحو ${hourName(w.hour)} (${w.prob.roundToInt()}٪)"
+        } else out += "لا مطر متوقع"
+        val tMax = hs.maxOf { it.temp }; val tMin = hs.minOf { it.temp }
+        out += "العظمى ${tMax.roundToInt()}° والصغرى ${tMin.roundToInt()}°"
+        val gMax = hs.maxOf { it.gust }; val uvMax = hs.maxOf { it.uv }
+        when {
+            !warning.isNullOrEmpty() -> out += "إنذار: $warning"
+            dust >= 2 -> out += "غبار متوقع يحد من الرؤية"
+            gMax >= 45 -> out += "هبات رياح تصل ${gMax.roundToInt()} كم/س"
+            tMax >= 44 -> out += "حر شديد، تجنب الشمس وقت الظهر"
+            uvMax >= 8 -> out += "أشعة شمس شديدة قرب الظهر"
+        }
+        return out
+    }
+
+    data class Interest(val key: String, val name: String, val cards: List<String>)
+
+    /** First-run interests: the cards each one adds. Cards not covered by any interest stay as they are. */
+    val interestCards = listOf(
+        Interest("barr", "البر والكشتات", listOf("barr", "activities", "best", "wadis")),
+        Interest("sea", "البحر", listOf("sea", "tide", "yanbuSea")),
+        Interest("garden", "الحديقة والزراعة", listOf("garden")),
+        Interest("solar", "الطاقة الشمسية", listOf("solar")),
+        Interest("prayer", "مواقيت الصلاة", listOf("prayer", "moon")),
+        Interest("road", "السفر والطرق", listOf("tools", "roadYM")),
+        Interest("science", "تفاصيل الأرصاد", listOf("confidence", "odds", "weeks", "station", "facts", "models", "season")),
+    )
+
+    /** Cards to hide for the interests the user did not pick. */
+    fun hiddenForInterests(picked: Set<String>): List<String> {
+        val keep = interestCards.filter { it.key in picked }.flatMap { it.cards }.toSet()
+        return interestCards.filter { it.key !in picked }.flatMap { it.cards }.filter { it !in keep }
+    }
 }

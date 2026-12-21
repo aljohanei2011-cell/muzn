@@ -18,6 +18,7 @@ struct RoadView: View {
     @State private var searchTask: Task<Void, Never>?
     @State private var tracking = false
     @State private var crossings: [WadiRisk] = []
+    @State private var reminded = false
 
     private var from: Place { origin ?? store.selected }
 
@@ -121,7 +122,7 @@ struct RoadView: View {
     private func go() {
         guard let d = dest else { return }
         let o = from, start = startDate
-        loading = true; failed = false; points = []; route = nil; tripStart = start; tracking = false; crossings = []
+        loading = true; failed = false; points = []; route = nil; tripStart = start; tracking = false; crossings = []; reminded = false
         Task { @MainActor in
             let r = await Services13.route(from: o, to: d)
             var pts: [RoadPoint]? = nil
@@ -183,6 +184,19 @@ struct RoadView: View {
                         .frame(maxWidth: .infinity).padding(.vertical, 12).background(Theme.accent, in: Capsule())
                 }
                 .buttonStyle(.plain)
+            }
+            if tripStart.timeIntervalSinceNow > 30 * 60, let d = dest {
+                Button {
+                    let arrive = tripStart.addingTimeInterval(route?.seconds ?? 0)
+                    Appointments.add(Appointment(id: UUID().uuidString, title: "رحلة إلى " + d.name, placeName: d.name, lat: d.lat, lon: d.lon, date: arrive, lastLevel: nil))
+                    reminded = true
+                } label: {
+                    Label(reminded ? "أُضيفت إلى «موعدي»، وسينبهك مُزن إن ساء طقس الوجهة" : "نبّهني بطقس الوجهة عند الوصول",
+                          systemImage: reminded ? "checkmark.circle.fill" : "bell.badge")
+                        .mFont(14, .semibold).foregroundStyle(.white).multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity).padding(.vertical, 12).padding(.horizontal, 10).background(Theme.accent, in: Capsule())
+                }
+                .buttonStyle(.plain).disabled(reminded)
             }
             VStack(spacing: 0) {
                 ForEach(points) { p in
