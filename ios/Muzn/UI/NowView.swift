@@ -12,6 +12,7 @@ struct NowView: View {
     @State private var showRoad = false
     @State private var showAppts = false
     @State private var shareImage: ShareImage?
+    @State private var showMore = false
 
     /// Bundled approved-image background (ios/Muzn/Resources/muzn-night-bg.jpg).
     static func bgImage(_ name: String) -> UIImage? {
@@ -65,6 +66,47 @@ struct NowView: View {
         .sheet(isPresented: $showRoad) { RoadView().environmentObject(store) }
         .sheet(isPresented: $showAppts) { AppointmentsView().environmentObject(store) }
         .sheet(item: $shareImage) { ShareSheet(items: [$0.image]).ignoresSafeArea() }
+        .sheet(isPresented: Binding(get: { !store.settings.onboarded && store.forecast != nil }, set: { if !$0 { store.settings.onboarded = true } })) {
+            InterestsSheet().environmentObject(store)
+        }
+    }
+
+    /// 3.3: what is happening now, for the smart order.
+    private func context(_ f: Forecast) -> MuznCore.CardContext {
+        let e = store.extra, now = Date()
+        let next3 = f.hours.filter { $0.time >= now.addingTimeInterval(-1800) && $0.time <= now.addingTimeInterval(3 * 3600) }
+        let next12 = f.hours.filter { $0.time >= now && $0.time <= now.addingTimeInterval(12 * 3600) }
+        return MuznCore.CardContext(
+            rainSoon: f.current.precip >= 0.1 || next3.contains { $0.precip >= 0.2 || $0.prob >= 60 },
+            warnings: !(e.warnings ?? []).isEmpty,
+            storm: !(e.storms ?? []).isEmpty,
+            lightning: (e.lightningKm ?? .infinity) <= 50,
+            heat: (next12.map(\.feels).max() ?? 0) >= 43,
+            wadiRisk: (e.wadis ?? []).contains { $0.level >= 1 },
+            cyclones: !(e.cyclones ?? []).isEmpty,
+            badAir: (e.air?.aqi ?? 0) >= 150)
+    }
+
+    private func arranged(_ f: Forecast) -> (main: [String], more: [String]) {
+        let a = MuznCore.arrangeCards(order, context(f), smart: store.settings.smartOrder)
+        return store.settings.focusHome ? a : (a.main + a.more, [])
+    }
+
+    @ViewBuilder private func moreSection(_ more: [String], _ f: Forecast) -> some View {
+        if !more.isEmpty {
+            Button { withAnimation(.easeOut(duration: 0.2)) { showMore.toggle() } } label: {
+                HStack {
+                    Text(showMore ? "إخفاء البطاقات الإضافية" : "المزيد (\(more.count) بطاقة)").mFont(14, .semibold)
+                    Spacer()
+                    Image(systemName: showMore ? "chevron.up" : "chevron.down").mFont(12, .bold)
+                }
+                .foregroundStyle(Theme.text)
+                .padding(.horizontal, 18).frame(minHeight: 48)
+                .darkCard(padding: 0)
+            }
+            .buttonStyle(.plain)
+            if showMore { ForEach(more, id: \.self) { k in card(k, f) } }
+        }
     }
 
     /// 1.4: cards in the order the user chose, minus the hidden ones.
@@ -74,7 +116,8 @@ struct NowView: View {
         switch k {
         case "warnings": return AnyView(WarningsCard(warnings: store.extra.warnings ?? []))
         case "hero": return AnyView(hero(f))
-        case "summary": return AnyView(daySummaryCard(f))
+        case "summary": return AnyView(highlightsCard(f))
+        case "rainwind": return AnyView(RainWindCard(f: f))
         case "barr": return AnyView(barrCard(f))
         case "confidence": return AnyView(confidenceStrip)
         case "storm": return AnyView(StormCard(storms: store.extra.storms ?? []))
@@ -111,21 +154,25 @@ struct NowView: View {
         VStack(spacing: 14) {
             header
             offlineBadge(f)
-            ForEach(order, id: \.self) { k in card(k, f) }
+            let a = arranged(f)
+            ForEach(a.main, id: \.self) { k in card(k, f) }
+            moreSection(a.more, f)
             footer(f)
         }
         .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 100)
     }
 
     private func wideBody(_ f: Forecast) -> some View {
-        let o = order, half = (o.count + 1) / 2
+        let a = arranged(f), o = a.main, half = (o.count + 1) / 2
         return VStack(spacing: 14) {
             header
             offlineBadge(f)
             HStack(alignment: .top, spacing: 14) {
                 VStack(spacing: 14) { ForEach(Array(o.prefix(half)), id: \.self) { k in card(k, f) } }
-                VStack(spacing: 14) { ForEach(Array(o.dropFirst(half)), id: \.self) { k in card(k, f) }; footer(f) }
+                VStack(spacing: 14) { ForEach(Array(o.dropFirst(half)), id: \.self) { k in card(k, f) } }
             }
+            moreSection(a.more, f)
+            footer(f)
         }
         .padding(20)
     }
@@ -147,6 +194,35 @@ struct NowView: View {
                                                                         prob: $0.prob, gust: $0.gust, code: $0.code) },
                                        dust: hs.map { store.extra.dust(at: $0.time) }.max() ?? 0)
         if let text { InfoLineCard(icon: "sun.max", title: useToday ? "اليوم في جملة" : "غداً في جملة", text: text) }
+    }
+
+    /// 3.3: «أبرز اليوم», three short lines instead of one sentence.
+    @ViewBuilder private func highlightsCard(_ f: Forecast) -> some View {
+        let cal = Calendar.current, now = Date()
+        let today = f.hours.filter { cal.isDateInToday($0.time) && $0.time >= now.addingTimeInterval(-3600) }
+        let useToday = today.count >= 6
+        let hs = useToday ? today : f.hours.filter { cal.isDateInTomorrow($0.time) }
+        let warn = (store.extra.warnings ?? []).first.map { "\($0.event) (\($0.levelName))" }
+        let lines = MuznCore.highlights(hs.map { MuznCore.HighlightHour(hour: cal.component(.hour, from: $0.time), temp: $0.temp, precip: $0.precip,
+                                                                       prob: $0.prob, gust: $0.gust, uv: $0.uv) },
+                                        dust: hs.map { store.extra.dust(at: $0.time) }.max() ?? 0, warning: warn)
+        if !lines.isEmpty {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "sparkles").mFont(20).foregroundStyle(Theme.gold).frame(width: 26)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(useToday ? "أبرز اليوم" : "أبرز الغد").mFont(12).foregroundStyle(.white.opacity(0.7))
+                    ForEach(lines, id: \.self) { l in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Circle().fill(Theme.cyan).frame(width: 5, height: 5)
+                            Text(l).mFont(14, .medium).foregroundStyle(.white).multilineTextAlignment(.leading)
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .darkCard()
+            .accessibilityElement(children: .combine)
+        }
     }
 
     // MARK: Header

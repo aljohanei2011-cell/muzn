@@ -190,3 +190,18 @@ check(xs.map(\.name) == ["وادي نمار", "وادي حنيفة"] && abs(xs[1
 check(M.routeWadiCrossings(route: [(24, 46)], wadis: [("x", [(24, 46)])]).isEmpty, "Route needs two points")
 check(M.dewAlert(minTemp: 10, dewPoint: 9).hasPrefix("ندى غزير") && M.dewAlert(minTemp: 10, dewPoint: 7).hasPrefix("ندى خفيف") && M.dewAlert(minTemp: 10, dewPoint: 0) == "ليلة جافة، لا ندى متوقع.", "Dew")
 print("Muzn 2.1 tests passed")
+
+// Muzn 3.3
+let order33 = ["warnings", "hero", "summary", "storm", "rain", "hourly", "wadis", "days", "garden", "activities"]
+let calm33 = M.arrangeCards(order33, M.CardContext(), smart: true)
+check(calm33.main == ["hero", "summary", "hourly", "days"] && calm33.more == ["rain", "wadis", "garden", "activities"], "Calm \(calm33)")
+let wet33 = M.arrangeCards(order33, M.CardContext(rainSoon: true, warnings: true, storm: true, heat: true), smart: true)
+check(wet33.main == ["warnings", "hero", "storm", "rain", "activities", "summary", "hourly", "days"] && wet33.more == ["wadis", "garden"], "Wet \(wet33)")
+check(M.arrangeCards(order33, M.CardContext(rainSoon: true), smart: false).main == ["hero", "summary", "rain", "hourly", "days"], "Not smart")
+let hl = M.highlights([M.HighlightHour(hour: 9, temp: 20, precip: 0, prob: 10, gust: 20, uv: 3), M.HighlightHour(hour: 15, temp: 28.4, precip: 1.2, prob: 70, gust: 50, uv: 9)], dust: 0, warning: nil)
+check(hl == ["مطر متوقع نحو 3 مساءً (1.2 مم)", "العظمى 28° والصغرى 20°", "هبات رياح تصل 50 كم/س"], "Highlights \(hl)")
+check(M.highlights([M.HighlightHour(hour: 12, temp: 45, precip: 0, prob: 0, gust: 10, uv: 11)], dust: 0, warning: "رياح نشطة") == ["لا مطر متوقع", "العظمى 45° والصغرى 45°", "إنذار: رياح نشطة"], "Highlights warning")
+check(M.highlights([], dust: 0, warning: nil).isEmpty && M.hourName(0) == "منتصف الليل" && M.hourName(7) == "7 صباحاً", "Highlights empty")
+check(Set(M.hiddenForInterests(["barr", "prayer"])) == Set(["sea", "tide", "yanbuSea", "garden", "solar", "tools", "roadYM", "confidence", "odds", "weeks", "station", "facts", "models", "season"]), "Interests")
+check(M.hiddenForInterests(Set(M.interestCards.map { $0.key })).isEmpty, "All interests hide nothing")
+print("Muzn 3.3 tests passed")

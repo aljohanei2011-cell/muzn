@@ -30,7 +30,8 @@ data class Settings(val alerts: Boolean = false, val heat: Double = 45.0, val gu
                     val evening: Boolean = false, val eveningHour: Int = 21,
                     val ongoingWeather: Boolean = false, val cardOrder: List<String> = emptyList(), val hiddenCards: Set<String> = emptySet(),
                     val animatedSky: Boolean = true, val westernDigits: Boolean = false,
-                    val solarKWp: Double = 0.0, val lightningAlertKm: Int = 25) {
+                    val solarKWp: Double = 0.0, val lightningAlertKm: Int = 25,
+                    val focusHome: Boolean = true, val smartOrder: Boolean = true, val onboarded: Boolean = false) {
     val thresholds get() = MuznCore.Thresholds(heat, gust, rain, dust, lightning, frost, fog)
 
     fun save(p: SharedPreferences) = p.edit().putString("settings", JSONObject().put("alerts", alerts).put("heat", heat).put("gust", gust).put("rain", rain)
@@ -38,7 +39,8 @@ data class Settings(val alerts: Boolean = false, val heat: Double = 45.0, val gu
         .put("warnings", warnings).put("stormAlerts", stormAlerts).put("liveRain", liveRain).put("allSaved", allSaved).put("modelAlerts", modelAlerts)
         .put("pressureAlert", pressureAlert).put("evening", evening).put("eveningHour", eveningHour).put("ongoingWeather", ongoingWeather)
         .put("cardOrder", JSONArray(cardOrder)).put("hiddenCards", JSONArray(hiddenCards.toList()))
-        .put("animatedSky", animatedSky).put("westernDigits", westernDigits).put("solarKWp", solarKWp).put("lightningAlertKm", lightningAlertKm).toString()).apply()
+        .put("animatedSky", animatedSky).put("westernDigits", westernDigits).put("solarKWp", solarKWp).put("lightningAlertKm", lightningAlertKm)
+        .put("focusHome", focusHome).put("smartOrder", smartOrder).put("onboarded", onboarded).toString()).apply()
 
     companion object {
         fun load(p: SharedPreferences): Settings = runCatching {
@@ -48,7 +50,8 @@ data class Settings(val alerts: Boolean = false, val heat: Double = 45.0, val gu
                 o.optBoolean("warnings", true), o.optBoolean("stormAlerts", true), o.optBoolean("liveRain", false),
                 o.optBoolean("allSaved", true), o.optBoolean("modelAlerts", true), o.optBoolean("pressureAlert", true), o.optBoolean("evening", false), o.optInt("eveningHour", 21),
                 o.optBoolean("ongoingWeather", false), o.optJSONArray("cardOrder").strings(), o.optJSONArray("hiddenCards").strings().toSet(),
-                o.optBoolean("animatedSky", true), o.optBoolean("westernDigits", false), o.optDouble("solarKWp", 0.0), o.optInt("lightningAlertKm", 25))
+                o.optBoolean("animatedSky", true), o.optBoolean("westernDigits", false), o.optDouble("solarKWp", 0.0), o.optInt("lightningAlertKm", 25),
+                o.optBoolean("focusHome", true), o.optBoolean("smartOrder", true), o.optBoolean("onboarded", false))
         }.getOrDefault(Settings())
     }
 }

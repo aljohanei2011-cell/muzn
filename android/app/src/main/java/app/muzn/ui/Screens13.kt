@@ -312,6 +312,7 @@ fun RoadScreen(onClose: () -> Unit) {
     var points by remember { mutableStateOf<List<RoadPoint>>(emptyList()) }
     var tripStart by remember { mutableLongStateOf(0L) }
     var crossings by remember { mutableStateOf<List<WadiRisk>>(emptyList()) }
+    var reminded by remember { mutableStateOf(false) }
     val from = origin ?: Store.selected
 
     LaunchedEffect(query) {
@@ -354,7 +355,7 @@ fun RoadScreen(onClose: () -> Unit) {
                     .clickable(enabled = dest != null && !loading, role = Role.Button) {
                         val dd = dest ?: return@clickable
                         val start = startDate(startChoice)
-                        loading = true; failed = false; points = emptyList(); route = null; tripStart = start; crossings = emptyList()
+                        loading = true; failed = false; points = emptyList(); route = null; tripStart = start; crossings = emptyList(); reminded = false
                         scope.launch {
                             val r = Api13.route(from, dd)
                             val pts = if (r != null) Api13.roadWeather(r, start) else null
@@ -373,6 +374,15 @@ fun RoadScreen(onClose: () -> Unit) {
                     Txt(summary, 16, Color.White, FontWeight.SemiBold)
                 }
                 if (crossings.isNotEmpty()) RouteWadisCard(crossings)
+                val d = dest
+                if (d != null && tripStart > System.currentTimeMillis() + 30 * 60_000L) {
+                    Txt(if (reminded) "✓ أُضيفت إلى «موعدي»، وسينبهك مُزن إن ساء طقس الوجهة" else "نبّهني بطقس الوجهة عند الوصول", 14, Color.White, FontWeight.SemiBold,
+                        Modifier.fillMaxWidth().clip(CircleShape).background(T.accent).clickable(enabled = !reminded, role = Role.Button) {
+                            val arrive = tripStart + ((route?.seconds ?: 0.0) * 1000).toLong()
+                            Appointments.add(Store.sharedPrefs(), Appointment(UUID.randomUUID().toString(), "رحلة إلى " + d.name, d.name, d.lat, d.lon, arrive, null))
+                            reminded = true
+                        }.padding(vertical = 12.dp, horizontal = 14.dp))
+                }
                 val line = route?.line ?: emptyList()
                 val overlay = remember { RoadOverlay() }
                 AndroidView({ context ->

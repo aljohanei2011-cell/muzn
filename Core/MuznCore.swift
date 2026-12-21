@@ -1140,4 +1140,98 @@ extension MuznCore {
         if spread <= 4 { return "ندى خفيف محتمل قبيل الفجر." }
         return "ليلة جافة، لا ندى متوقع."
     }
+
+    // MARK: Muzn 3.3: focused «الآن», smart card order, today's highlights, onboarding interests
+
+    struct CardContext: Equatable {
+        var rainSoon = false, warnings = false, storm = false, lightning = false
+        var heat = false, wadiRisk = false, cyclones = false, badAir = false
+        init(rainSoon: Bool = false, warnings: Bool = false, storm: Bool = false, lightning: Bool = false,
+             heat: Bool = false, wadiRisk: Bool = false, cyclones: Bool = false, badAir: Bool = false) {
+            self.rainSoon = rainSoon; self.warnings = warnings; self.storm = storm; self.lightning = lightning
+            self.heat = heat; self.wadiRisk = wadiRisk; self.cyclones = cyclones; self.badAir = badAir
+        }
+    }
+
+    /// Cards always on the main page of «الآن».
+    static let essentialCards: Set<String> = ["warnings", "hero", "summary", "barr", "prayer", "tools", "hourly", "rainwind", "days"]
+    /// Cards that only mean something while their event is happening; hidden entirely otherwise.
+    static let eventCards: Set<String> = ["warnings", "storm", "lightning", "cyclones"]
+
+    private static func activeCards(_ c: CardContext) -> [String] {
+        var a: [String] = []
+        if c.warnings { a.append("warnings") }
+        if c.storm { a.append("storm") }
+        if c.lightning { a.append("lightning") }
+        if c.rainSoon { a.append("rain") }
+        if c.wadiRisk { a.append("wadis") }
+        if c.cyclones { a.append("cyclones") }
+        if c.heat { a.append("activities") }
+        if c.badAir { a.append("air") }
+        return a
+    }
+
+    /// Splits the user's visible cards into the main page and «المزيد». With `smart`, cards whose event is
+    /// happening move up under the hero (warnings above it), in order of urgency.
+    static func arrangeCards(_ order: [String], _ c: CardContext, smart: Bool) -> (main: [String], more: [String]) {
+        let active = activeCards(c)
+        let shown = order.filter { !eventCards.contains($0) || active.contains($0) }
+        var main = shown.filter { essentialCards.contains($0) || active.contains($0) }
+        let more = shown.filter { !main.contains($0) }
+        if smart {
+            let boosted = active.filter { main.contains($0) && $0 != "warnings" }
+            let rest = main.filter { !boosted.contains($0) && $0 != "warnings" && $0 != "hero" }
+            main = (main.contains("warnings") ? ["warnings"] : []) + (main.contains("hero") ? ["hero"] : []) + boosted + rest
+        }
+        return (main, more)
+    }
+
+    struct HighlightHour {
+        var hour: Int, temp: Double, precip: Double, prob: Double, gust: Double, uv: Double
+        init(hour: Int, temp: Double, precip: Double, prob: Double, gust: Double, uv: Double) {
+            self.hour = hour; self.temp = temp; self.precip = precip; self.prob = prob; self.gust = gust; self.uv = uv
+        }
+    }
+
+    static func hourName(_ h: Int) -> String {
+        if h == 0 { return "منتصف الليل" }
+        if h == 12 { return "الظهر" }
+        return h < 12 ? "\(h) صباحاً" : "\(h - 12) مساءً"
+    }
+
+    /// «أبرز اليوم»: up to three short lines (rain, temperatures, the one thing to watch).
+    static func highlights(_ hs: [HighlightHour], dust: Int, warning: String?) -> [String] {
+        guard !hs.isEmpty else { return [] }
+        var out: [String] = []
+        if let w = hs.first(where: { $0.precip >= 0.2 || $0.prob >= 50 }) {
+            let sum = hs.reduce(0) { $0 + $1.precip }
+            out.append(sum >= 0.1 ? "مطر متوقع نحو \(hourName(w.hour)) (\(String(format: "%.1f", sum)) مم)" : "فرصة مطر نحو \(hourName(w.hour)) (\(Int(w.prob.rounded()))٪)")
+        } else { out.append("لا مطر متوقع") }
+        let tMax = hs.map(\.temp).max()!, tMin = hs.map(\.temp).min()!
+        out.append("العظمى \(Int(tMax.rounded()))° والصغرى \(Int(tMin.rounded()))°")
+        let gMax = hs.map(\.gust).max()!, uvMax = hs.map(\.uv).max()!
+        if let w = warning, !w.isEmpty { out.append("إنذار: " + w) }
+        else if dust >= 2 { out.append("غبار متوقع يحد من الرؤية") }
+        else if gMax >= 45 { out.append("هبات رياح تصل \(Int(gMax.rounded())) كم/س") }
+        else if tMax >= 44 { out.append("حر شديد، تجنب الشمس وقت الظهر") }
+        else if uvMax >= 8 { out.append("أشعة شمس شديدة قرب الظهر") }
+        return out
+    }
+
+    /// First-run interests: the cards each one adds. Cards not covered by any interest stay as they are.
+    static let interestCards: [(key: String, name: String, cards: [String])] = [
+        ("barr", "البر والكشتات", ["barr", "activities", "best", "wadis"]),
+        ("sea", "البحر", ["sea", "tide", "yanbuSea"]),
+        ("garden", "الحديقة والزراعة", ["garden"]),
+        ("solar", "الطاقة الشمسية", ["solar"]),
+        ("prayer", "مواقيت الصلاة", ["prayer", "moon"]),
+        ("road", "السفر والطرق", ["tools", "roadYM"]),
+        ("science", "تفاصيل الأرصاد", ["confidence", "odds", "weeks", "station", "facts", "models", "season"]),
+    ]
+
+    /// Cards to hide for the interests the user did not pick.
+    static func hiddenForInterests(_ picked: Set<String>) -> [String] {
+        let keep = Set(interestCards.filter { picked.contains($0.key) }.flatMap(\.cards))
+        return interestCards.filter { !picked.contains($0.key) }.flatMap(\.cards).filter { !keep.contains($0) }
+    }
 }

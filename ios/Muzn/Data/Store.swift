@@ -203,6 +203,10 @@ struct Settings: Codable, Equatable {
     /// 2.0: solar system size (kWp, 0 = none) and lightning alert distance (km).
     var solarKWp = 0.0
     var lightningAlertKm = 25
+    /// 3.3: a focused «الآن» (the rest under «المزيد»), cards that move up when their event happens, first-run interests.
+    var focusHome = true
+    var smartOrder = true
+    var onboarded = false
 
     init() {}
 
@@ -234,6 +238,9 @@ struct Settings: Codable, Equatable {
         appearance = try c.decodeIfPresent(String.self, forKey: .appearance) ?? s.appearance
         solarKWp = try c.decodeIfPresent(Double.self, forKey: .solarKWp) ?? s.solarKWp
         lightningAlertKm = try c.decodeIfPresent(Int.self, forKey: .lightningAlertKm) ?? s.lightningAlertKm
+        focusHome = try c.decodeIfPresent(Bool.self, forKey: .focusHome) ?? s.focusHome
+        smartOrder = try c.decodeIfPresent(Bool.self, forKey: .smartOrder) ?? s.smartOrder
+        onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? s.onboarded
     }
 
     var thresholds: MuznCore.Thresholds {
