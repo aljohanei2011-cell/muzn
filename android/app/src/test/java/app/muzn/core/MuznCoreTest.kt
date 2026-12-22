@@ -192,4 +192,15 @@ class MuznCoreTest {
         assertTrue(M.hiddenForInterests(M.interestCards.map { it.key }.toSet()).isEmpty())
         assertEquals(setOf("sea", "tide", "yanbuSea", "garden", "solar", "tools", "roadYM", "confidence", "odds", "weeks", "station", "facts", "models", "season"), M.hiddenForInterests(setOf("barr", "prayer")).toSet())
     }
+
+    @Test fun muzn34() {
+        assertEquals(800L, M.retryDelayMs(503, 0)); assertEquals(null, M.retryDelayMs(0, 2)); assertEquals(null, M.retryDelayMs(404, 0)); assertEquals(null, M.retryDelayMs(429, 1))
+        assertEquals(5, M.radarFrames(List(12) { 16 }, 90)); assertEquals(12, M.radarFrames(List(12) { 0 }, 0)); assertEquals(1, M.radarFrames(listOf(16, 16), 0))
+        assertTrue(M.inKingdom(24.7, 46.7)); assertTrue(!M.inKingdom(41.0, 29.0))
+        assertEquals(MuznCore.Verdict(2, "لا تطلع للبر اليوم", "إنذار رسمي، جريان أودية محتمل"), M.barrVerdict(0.0, 10.0, 25.0, 0, 3, 1, false))
+        assertEquals(0, M.barrVerdict(0.0, 10.0, 25.0, 0, 0, 0, false).level)
+        val n = listOf("ينبع", "منتصف الطريق", "المدينة")
+        assertEquals(null, M.roadVerdict(n, listOf(0.0, 0.0, null), listOf(1.0, 1.0, 1.0), emptyList()))
+        assertEquals("منتصف الطريق مطر · المدينة رياح قوية", M.roadVerdict(n, listOf(0.0, 3.0, 0.0), listOf(10.0, 10.0, 45.0), listOf(null, 9000.0, 9000.0))!!.why)
+    }
 }

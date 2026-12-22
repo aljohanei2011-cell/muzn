@@ -209,7 +209,7 @@ struct RoadView: View {
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 1) {
-                            Text(Fmt.clock(p.eta)).mFont(13).foregroundStyle(Theme.text)
+                            Text(Fmt.dev.clock(p.eta)).mFont(13).foregroundStyle(Theme.text)
                             Text(Fmt.t(p.temp)).mFont(11).foregroundStyle(Theme.text2)
                         }
                     }

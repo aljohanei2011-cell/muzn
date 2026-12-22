@@ -14,7 +14,7 @@ import app.muzn.notify.Alerts
 import app.muzn.widget.WeatherWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -162,48 +162,55 @@ object Store {
         }
     }
 
+    private fun put(p: Place, change: (Extras) -> Extras) { extras[p.id] = change(extras[p.id] ?: Extras()) }
+
     fun refresh(force: Boolean) {
         val p = selected
         val f = forecasts[p.id]
         if (!force && f != null && System.currentTimeMillis() - f.fetchedAt < 10 * 60_000) return
         scope.launch {
             loading = true
-            val fc = async { runCatching { Api.forecast(p.lat, p.lon) }.getOrNull() }
-            val dust = async { Api.dust(p.lat, p.lon) }
-            val obs = async { Api.observation(p.lat, p.lon) }
-            val odds = async { Api.odds(p.lat, p.lon) }
-            val models = async { ModelsApi.runs(p.lat, p.lon) }
-            val warns = async { Api12.warnings(appCtx) }
-            val satRain = async { Api12.satelliteRain(p.lat, p.lon) }
-            val storms = async { Api12.storms(p.lat, p.lon) }
-            val cyclones = async { Api12.cyclones(p.lat, p.lon) }
-            val sea = async { Api12.sea(p.lat, p.lon) }
-            val past = async { Api12.pastRain(p.lat, p.lon) }
-            val weeks = async { Api12.weeks(p.lat, p.lon) }
-            val tide = async { Api13.tide(p.lat, p.lon) }
-            val flash = async { Api13.lightning(p.lat, p.lon) }
-            fc.await()?.let { forecasts[p.id] = it; failed = false; offline = false; withContext(Dispatchers.IO) { File(dir, "fc_${p.id}.json").writeText(it.raw) } }
-                ?: run { if (forecasts[p.id] == null) failed = true else offline = true }
-            var e = extras[p.id] ?: Extras()
-            val d = dust.await(); if (d.isNotEmpty()) e = e.copy(dust = d)
-            e = e.copy(observation = obs.await())
-            val o = odds.await(); if (o.isNotEmpty()) e = e.copy(odds = o)
-            warns.await()?.let { w -> allWarnings = w; e = e.copy(warnings = w.filter { it.covers(p.lat, p.lon) }) }
-            val pr = past.await()
-            forecasts[p.id]?.let { Verify.record(prefs, p, it) }
-            e = e.copy(satRain = satRain.await(), storms = storms.await(), cyclones = cyclones.await(), sea = sea.await(),
-                pastDay = pr?.first ?: e.pastDay, pastWeek = pr?.second ?: e.pastWeek)
-            extras[p.id] = e
-            models.await().takeIf { it.isNotEmpty() }?.let { runs[p.id] = it }
+            val hidden = settings.hiddenCards
+            // 3.4: each part appears as soon as it arrives instead of waiting for the slowest source.
+            coroutineScope {
+                launch {
+                    runCatching { Api.forecast(p.lat, p.lon) }.getOrNull()?.let { forecasts[p.id] = it; failed = false; offline = false
+                        withContext(Dispatchers.IO) { File(dir, "fc_${p.id}.json").writeText(it.raw) } }
+                        ?: run { if (forecasts[p.id] == null) failed = true else offline = true }
+                }
+                launch {
+                    val w = Api12.warnings(appCtx)
+                    if (w == null) put(p) { it.copy(warningsFailed = true) } else {
+                        allWarnings = w.list
+                        put(p) { it.copy(warnings = w.list.filter { x -> x.covers(p.lat, p.lon) }, warningsFailed = !w.complete) }
+                    }
+                }
+                launch { val v = ModelsApi.runs(p.lat, p.lon); if (v.isNotEmpty()) runs[p.id] = v }
+                launch { val v = Api.dust(p.lat, p.lon); if (v.isNotEmpty()) put(p) { it.copy(dust = v) } }
+                launch { val v = Api.observation(p.lat, p.lon); put(p) { it.copy(observation = v) } }
+                launch { val v = Api.odds(p.lat, p.lon); if (v.isNotEmpty()) put(p) { it.copy(odds = v) } }
+                launch { val v = Api12.satelliteRain(p.lat, p.lon); put(p) { it.copy(satRain = v) } }
+                launch { val v = Api12.storms(p.lat, p.lon); put(p) { it.copy(storms = v) } }
+                launch { val v = Api12.cyclones(p.lat, p.lon); put(p) { it.copy(cyclones = v) } }
+                launch { val v = Api12.sea(p.lat, p.lon); put(p) { it.copy(sea = v) } }
+                launch { Api12.pastRain(p.lat, p.lon)?.let { v -> put(p) { it.copy(pastDay = v.first, pastWeek = v.second) } } }
+                launch { val v = Api13.tide(p.lat, p.lon); put(p) { it.copy(tide = v) } }
+                launch { val v = Api13.lightning(p.lat, p.lon)?.takeIf { it.first <= 100 }; put(p) { it.copy(lightningKm = v?.first, lightningAge = v?.second) } }
+                launch { val v = Api.air(p.lat, p.lon); put(p) { it.copy(air = v) } }
+                if ("yanbuSea" !in hidden) launch { val v = Api12.sea(24.09, 38.06); val w = Api.yanbuWind(); put(p) { it.copy(yanbuSea = v, yanbuWind = w) } }
+                if ("roadYM" !in hidden) launch { val v = Api.roadYanbuMadinah(); put(p) { it.copy(roadYM = v) } }
+            }
             loading = false
+            forecasts[p.id]?.let { Verify.record(prefs, p, it) }
             // Slower or rarer parts after the screen is filled.
-            val wk = weeks.await(); if (wk.isNotEmpty()) e = e.copy(weeks = wk)
-            val fl = flash.await()?.takeIf { it.first <= 100 }
-            e = e.copy(tide = tide.await(), lightningKm = fl?.first, lightningAge = fl?.second)
-            e = e.copy(verify = withContext(Dispatchers.IO) { Api13.verify(prefs, p, e.observation?.id) })
+            if (System.currentTimeMillis() - (extras[p.id]?.weeksAt ?: 0L) > 12 * 3_600_000L) {
+                val wk = Api12.weeks(p.lat, p.lon); if (wk.isNotEmpty()) put(p) { it.copy(weeks = wk, weeksAt = System.currentTimeMillis()) }
+            }
+            val checked = withContext(Dispatchers.IO) { Api13.verify(prefs, p, extras[p.id]?.observation?.id) }
             val rainSoon = (forecasts[p.id]?.futureHours?.take(24)?.sumOf { it.precip } ?: 0.0) >= 2
-            e = e.copy(wadis = if (rainSoon) Api12.wadis(appCtx, p.lat, p.lon) else emptyList())
-            extras[p.id] = e
+            val wadis = if (rainSoon) Api12.wadis(appCtx, p.lat, p.lon) else emptyList()
+            put(p) { it.copy(verify = checked, wadis = wadis) }
+            val e = extras[p.id] ?: Extras()
             if (e.normals == null) normals(p)?.let { n -> extras[p.id] = (extras[p.id] ?: Extras()).copy(normals = n) }
             Api13.records(p.lat, p.lon)?.let { r -> extras[p.id] = (extras[p.id] ?: Extras()).copy(records = r) }
             Alerts.schedule(appCtx)

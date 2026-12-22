@@ -16,11 +16,26 @@ enum API {
         return c.url!
     }
 
-    static func get(_ url: URL, timeout: TimeInterval = 20) async throws -> Data {
+    /// A brief failure (dropped connection, busy server) is tried again; being offline, or a long request that timed out, is not.
+    static func get(_ url: URL, timeout: TimeInterval = 20, retry: Bool = true) async throws -> Data {
         var r = URLRequest(url: url); r.timeoutInterval = timeout
-        let (d, resp) = try await session.data(for: r)
-        guard let h = resp as? HTTPURLResponse, (200..<300).contains(h.statusCode) else { throw URLError(.badServerResponse) }
-        return d
+        var attempt = 0
+        while true {
+            var status = 0
+            var failure: Error = URLError(.badServerResponse)
+            do {
+                let (d, resp) = try await session.data(for: r)
+                status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                if (200..<300).contains(status) { return d }
+            } catch {
+                failure = error
+                let code = (error as? URLError)?.code
+                if error is CancellationError || code == .cancelled || code == .notConnectedToInternet || (code == .timedOut && timeout > 20) { throw error }
+            }
+            guard retry, let wait = MuznCore.retryDelayMs(status: status, attempt: attempt) else { throw failure }
+            try await Task.sleep(nanoseconds: UInt64(wait) * 1_000_000)
+            attempt += 1
+        }
     }
 
     static func json(_ url: URL, timeout: TimeInterval = 20) async throws -> [String: Any] {
@@ -95,7 +110,7 @@ enum API {
                             sunset: (ss[safe: i] ?? nil).map { Date(timeIntervalSince1970: $0) }))
         }
         guard !hours.isEmpty, !days.isEmpty else { throw URLError(.cannotParseResponse) }
-        return Forecast(current: current, hours: hours, quarters: quarters, days: days, fetchedAt: Date())
+        return Forecast(current: current, hours: hours, quarters: quarters, days: days, fetchedAt: Date(), tz: o["timezone"] as? String)
     }
 }
 

@@ -78,17 +78,41 @@ struct NowView: View {
         let next12 = f.hours.filter { $0.time >= now && $0.time <= now.addingTimeInterval(12 * 3600) }
         return MuznCore.CardContext(
             rainSoon: f.current.precip >= 0.1 || next3.contains { $0.precip >= 0.2 || $0.prob >= 60 },
-            warnings: !(e.warnings ?? []).isEmpty,
+            warnings: !e.liveWarnings.isEmpty || warningsUnknown,
             storm: !(e.storms ?? []).isEmpty,
             lightning: (e.lightningKm ?? .infinity) <= 50,
             heat: (next12.map(\.feels).max() ?? 0) >= 43,
             wadiRisk: (e.wadis ?? []).contains { $0.level >= 1 },
             cyclones: !(e.cyclones ?? []).isEmpty,
-            badAir: (e.air?.aqi ?? 0) >= 150)
+            badAir: (e.air?.aqi ?? 0) >= MuznCore.badAirIndex)
+    }
+
+    /// 3.4: the official feed could not be read, so "no warnings" is not known.
+    private var warningsUnknown: Bool {
+        store.extra.warningsFailed == true && MuznCore.inKingdom(store.selected.lat, store.selected.lon)
+    }
+
+    /// 3.4: cards with nothing to show are left out, so «المزيد» counts only real ones.
+    private func hasData(_ k: String) -> Bool {
+        let e = store.extra
+        switch k {
+        case "sea": return e.sea != nil
+        case "tide": return e.tide != nil
+        case "air": return e.air != nil
+        case "yanbuSea": return e.yanbuSea != nil
+        case "roadYM": return e.roadYM != nil
+        case "station": return e.observation != nil
+        case "wadis": return (e.wadis ?? []).contains { $0.level > 0 }
+        case "weeks": return !(e.weeks ?? []).isEmpty
+        case "odds": return !e.odds.isEmpty
+        case "facts": return e.verify != nil || e.records != nil
+        case "models", "confidence": return (store.runs[store.selected.id] ?? []).contains { $0.ok }
+        default: return true
+        }
     }
 
     private func arranged(_ f: Forecast) -> (main: [String], more: [String]) {
-        let a = MuznCore.arrangeCards(order, context(f), smart: store.settings.smartOrder)
+        let a = MuznCore.arrangeCards(order.filter(hasData), context(f), smart: store.settings.smartOrder)
         return store.settings.focusHome ? a : (a.main + a.more, [])
     }
 
@@ -114,7 +138,7 @@ struct NowView: View {
 
     private func card(_ k: String, _ f: Forecast) -> AnyView {
         switch k {
-        case "warnings": return AnyView(WarningsCard(warnings: store.extra.warnings ?? []))
+        case "warnings": return AnyView(WarningsCard(warnings: store.extra.liveWarnings, unknown: warningsUnknown))
         case "hero": return AnyView(hero(f))
         case "summary": return AnyView(highlightsCard(f))
         case "rainwind": return AnyView(RainWindCard(f: f))
@@ -178,6 +202,10 @@ struct NowView: View {
     }
 
     @ViewBuilder private func offlineBadge(_ f: Forecast) -> some View {
+        if Zone.isAway {
+            Text("الأوقات بتوقيت " + store.selected.name).mFont(12).foregroundStyle(Theme.text2)
+                .padding(.horizontal, 12).padding(.vertical, 6).background(Theme.card2, in: Capsule())
+        }
         if store.offline {
             Text("بلا اتصال · آخر تحديث " + Fmt.ago(f.fetchedAt)).mFont(12).foregroundStyle(Theme.text2)
                 .padding(.horizontal, 12).padding(.vertical, 6).background(Theme.card2, in: Capsule())
@@ -186,7 +214,7 @@ struct NowView: View {
 
     /// "اليوم في جملة" (or tomorrow late in the evening).
     @ViewBuilder private func daySummaryCard(_ f: Forecast) -> some View {
-        let cal = Calendar.current, now = Date()
+        let cal = Zone.cal, now = Date()
         let today = f.hours.filter { cal.isDateInToday($0.time) && $0.time >= now.addingTimeInterval(-3600) }
         let useToday = today.count >= 6
         let hs = useToday ? today : f.hours.filter { cal.isDateInTomorrow($0.time) }
@@ -198,11 +226,11 @@ struct NowView: View {
 
     /// 3.3: «أبرز اليوم», three short lines instead of one sentence.
     @ViewBuilder private func highlightsCard(_ f: Forecast) -> some View {
-        let cal = Calendar.current, now = Date()
+        let cal = Zone.cal, now = Date()
         let today = f.hours.filter { cal.isDateInToday($0.time) && $0.time >= now.addingTimeInterval(-3600) }
         let useToday = today.count >= 6
         let hs = useToday ? today : f.hours.filter { cal.isDateInTomorrow($0.time) }
-        let warn = (store.extra.warnings ?? []).first.map { "\($0.event) (\($0.levelName))" }
+        let warn = store.extra.liveWarnings.first.map { "\($0.event) (\($0.levelName))" }
         let lines = MuznCore.highlights(hs.map { MuznCore.HighlightHour(hour: cal.component(.hour, from: $0.time), temp: $0.temp, precip: $0.precip,
                                                                        prob: $0.prob, gust: $0.gust, uv: $0.uv) },
                                         dust: hs.map { store.extra.dust(at: $0.time) }.max() ?? 0, warning: warn)
@@ -251,7 +279,7 @@ struct NowView: View {
     // MARK: Hero
 
     private func todayCurve(_ f: Forecast) -> (values: [Double], dot: Int?) {
-        let cal = Calendar.current, now = Date()
+        let cal = Zone.cal, now = Date()
         switch range {
         case 1:
             let hs = f.futureHours.prefix(48)
@@ -282,7 +310,7 @@ struct NowView: View {
     /// a rain-hours strip, then exactly two glass cards: wind and humidity.
     private func hero(_ f: Forecast) -> some View {
         let dusty: Bool = store.extra.dust(at: Date()) >= 2
-        let hasWarn: Bool = !(store.extra.warnings ?? []).isEmpty
+        let hasWarn: Bool = !store.extra.liveWarnings.isEmpty
         return VStack(alignment: .leading, spacing: 14) {
             heroHeader(f, dusty: dusty)
             heroDecision(f)
@@ -444,7 +472,7 @@ struct NowView: View {
         return MuznCore.speech(place: store.selected.name, temp: f.current.temp, condition: Fmt.condition(f.current.code),
                                tMax: d?.tMax ?? f.current.temp, tMin: d?.tMin ?? f.current.temp,
                                nowSentence: Read.now(f, dustLevel: store.extra.dust(at: Date())),
-                               warnings: (store.extra.warnings ?? []).map { "\($0.levelName) \($0.event)" })
+                               warnings: store.extra.liveWarnings.map { "\($0.levelName) \($0.event)" })
     }
 
     private func shareCard(_ f: Forecast) {
@@ -625,7 +653,7 @@ struct NowView: View {
     // MARK: Best window
 
     private func outing(_ f: Forecast) -> [(hour: Hour, o: WxCore.OutingHour)] {
-        let cal = Calendar.current, today = cal.startOfDay(for: Date())
+        let cal = Zone.cal, today = cal.startOfDay(for: Date())
         return f.hours.compactMap { h in
             guard h.time >= Date().addingTimeInterval(-1800) else { return nil }
             let day = cal.dateComponents([.day], from: today, to: cal.startOfDay(for: h.time)).day ?? 0
@@ -645,7 +673,7 @@ struct NowView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("أفضل وقت للخروج").mFont(12).foregroundStyle(Theme.text2)
-                        Text((Calendar.current.isDateInToday(start) ? "اليوم " : "غداً ") + Fmt.hour(start) + " – " + Fmt.hour(end))
+                        Text((Zone.cal.isDateInToday(start) ? "اليوم " : "غداً ") + Fmt.hour(start) + " – " + Fmt.hour(end))
                             .mFont(17, .semibold).foregroundStyle(Theme.text)
                     }
                     Spacer()
@@ -694,7 +722,7 @@ struct NowView: View {
     // MARK: Odds
 
     @ViewBuilder private var oddsCard: some View {
-        let odds = Array(store.extra.odds.filter { $0.date >= Calendar.current.startOfDay(for: Date()) }.prefix(7))
+        let odds = Array(store.extra.odds.filter { $0.date >= Zone.cal.startOfDay(for: Date()) }.prefix(7))
         if !odds.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 CardTitle(title: "الاحتمالات", trailing: "\(odds[0].members) سيناريو")
@@ -752,7 +780,7 @@ struct NowView: View {
     // MARK: Season, models, footer
 
     private var seasonCard: some View {
-        let c = Calendar.current.dateComponents([.month, .day], from: Date())
+        let c = Zone.cal.dateComponents([.month, .day], from: Date())
         let s = MuznCore.season(month: c.month ?? 1, day: c.day ?? 1)
         return VStack(alignment: .leading, spacing: 6) {
             Text(Fmt.longDate(Date()) + " · " + Fmt.hijri(Date())).mFont(12).foregroundStyle(Theme.text2)
@@ -791,17 +819,17 @@ struct NowView: View {
 
     /// 3.0: «قرار البر اليوم» from wind, rain odds, heat and dust.
     private func barrCard(_ f: Forecast) -> some View {
-        let rain = f.futureHours.prefix(12).map(\.prob).max() ?? 0
-        let dust = store.extra.dust(at: Date())
-        let bad = rain >= 50 || f.current.gust >= 45 || dust >= 3 || f.current.temp >= 45
-        let watch = rain >= 25 || f.current.gust >= 32 || dust >= 2
-        let verdict = bad ? "لا تطلع للبر اليوم" : (watch ? "البر بحذر وقريب" : "البر مناسب اليوم")
-        let why = "مطر \(Int(rain))٪ · هبّات \(Int(f.current.gust.rounded())) كم/س · حرارة \(Fmt.t(f.current.temp))"
+        let next = Array(f.futureHours.prefix(12)), e = store.extra
+        let v = MuznCore.barrVerdict(prob: next.map(\.prob).max() ?? 0, gust: max(f.current.gust, next.map(\.gust).max() ?? 0),
+                                     temp: max(f.current.temp, next.map(\.temp).max() ?? 0), dust: next.map { e.dust(at: $0.time) }.max() ?? 0,
+                                     warningLevel: e.liveWarnings.map(\.level).max() ?? 0, wadiLevel: (e.wadis ?? []).map(\.level).max() ?? 0,
+                                     storm: (e.storms ?? []).contains { $0.minutes != nil || $0.km <= 50 })
         return VStack(alignment: .leading, spacing: 6) {
-            CardTitle(title: "قرار البر اليوم", trailing: nil)
-            Text(verdict).mFont(22, .bold).foregroundStyle(bad ? Theme.red : (watch ? Theme.gold : Theme.green))
-            Text(why).mFont(13).foregroundStyle(Theme.text2)
-            Text("قرار إرشادي من الطقس فقط، لا يغني عن إنذارات الأرصاد وحالة الأودية.").mFont(11).foregroundStyle(Theme.text2)
+            CardTitle(title: "قرار البر اليوم", trailing: "١٢ ساعة")
+            Text(v.title).mFont(22, .bold).foregroundStyle([Theme.green, Theme.gold, Theme.red][v.level])
+            Text(v.why).mFont(13).foregroundStyle(Theme.text2)
+            if warningsUnknown { Text("لم نتمكن من التحقق من الإنذارات الرسمية الآن.").mFont(12, .medium).foregroundStyle(Theme.gold) }
+            Text("قرار إرشادي من الطقس، لا يغني عن إنذارات الأرصاد وحالة الأودية.").mFont(11).foregroundStyle(Theme.text2)
         }.card()
     }
 

@@ -36,9 +36,9 @@ enum WxLive {
         endTrip()
         let watch = points.first { $0.level >= 2 } ?? points.first { $0.level >= 1 }
         let title = watch.map { "الكيلو \(Int($0.km.rounded())) · " + ($0.reasons.first ?? "تقلبات") } ?? "طريق صافٍ حتى " + dest
-        let detail = watch.map { "تصله نحو \(Fmt.clock($0.eta)) · \(Fmt.t($0.temp))" } ?? "الوصول نحو \(Fmt.clock(last.eta)) · \(Fmt.t(last.temp))"
+        let detail = watch.map { "تصله نحو \(Fmt.dev.clock($0.eta)) · \(Fmt.t($0.temp))" } ?? "الوصول نحو \(Fmt.dev.clock(last.eta)) · \(Fmt.t(last.temp))"
         let state = WxAlertAttributes.ContentState(kind: "road", title: title, detail: detail, caption: "الوصول بعد",
-                                                   value: Fmt.clock(last.eta), target: last.eta, levels: points.map(\.level))
+                                                   value: Fmt.dev.clock(last.eta), target: last.eta, levels: points.map(\.level))
         let content = ActivityContent(state: state, staleDate: last.eta.addingTimeInterval(15 * 60))
         _ = try? Activity.request(attributes: WxAlertAttributes(place: dest), content: content, pushType: nil)
     }

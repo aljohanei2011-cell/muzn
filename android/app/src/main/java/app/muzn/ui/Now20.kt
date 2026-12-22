@@ -34,7 +34,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.Calendar
-import java.util.TimeZone
 import kotlin.math.roundToInt
 
 /** Muzn 2.0 cards: prayer times, activities, garden, solar, moon. */
@@ -47,7 +46,7 @@ object Day20 {
                 calculationType = android.icu.util.IslamicCalendar.CalculationType.ISLAMIC_UMALQURA; timeInMillis = now
             }.get(android.icu.util.Calendar.MONTH) == 8
         }.getOrDefault(false)
-        val tz = TimeZone.getDefault().getOffset(now) / 3_600_000.0
+        val tz = Time.zone.getOffset(now) / 3_600_000.0
         val start = Time.startOfDay(now)
         return Muzn20.prayerTimes(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH), p.lat, p.lon, tz, ramadan)
             .map { start + it * 60_000L }

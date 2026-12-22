@@ -62,8 +62,8 @@ fun DeskScreen(onClose: () -> Unit) {
 @Composable
 private fun ColumnScope.Main(f: Forecast, now: Long, s: Float) {
     val sz = { v: Int -> (v * s).roundToInt() }
-    Txt(Fmt.clock(now), sz(72), Color.White, FontWeight.Thin)
-    Txt(Store.selected.name + " · " + Fmt.weekday(now), sz(16), Color(0xFFA7ADBC))
+    Txt(app.muzn.data.DevFmt.clock(now), sz(72), Color.White, FontWeight.Thin)
+    Txt(Store.selected.name + " · " + app.muzn.data.DevFmt.weekday(now), sz(16), Color(0xFFA7ADBC))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((14 * s).dp)) {
         WxGlyph(f.current.code, f.current.isDay, (64 * s).dp, Store.extra.dustAt(now) >= 2, onDark = true)
         Column {
@@ -72,7 +72,7 @@ private fun ColumnScope.Main(f: Forecast, now: Long, s: Float) {
         }
     }
     Txt(Read.now(f, Store.extra.dustAt(now)), sz(17), T.cyan, FontWeight.Medium)
-    Store.extra.warnings.forEach { w -> Txt("⚠ إنذار ${w.levelName}: ${w.event}", sz(15), warnColor(w.level), FontWeight.SemiBold) }
+    Store.extra.liveWarnings.forEach { w -> Txt("⚠ إنذار ${w.levelName}: ${w.event}", sz(15), warnColor(w.level), FontWeight.SemiBold) }
 }
 
 @Composable

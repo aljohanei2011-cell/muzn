@@ -121,7 +121,7 @@ object WeatherWidget {
         val ds = f.futureDays.take(5)
         dayIds.forEachIndexed { i, id ->
             val d = ds.getOrNull(i)
-            v.setTextViewText(id[0], d?.let { Fmt.weekday(it.date) } ?: "")
+            v.setTextViewText(id[0], d?.let { app.muzn.data.DevFmt.weekday(it.date) } ?: "")
             v.setTextViewText(id[1], d?.let { emoji(it.code) } ?: "")
             v.setTextViewText(id[2], d?.let { Fmt.t(it.tMax) } ?: "")
             v.setTextViewText(id[3], d?.let { Fmt.t(it.tMin) } ?: "")

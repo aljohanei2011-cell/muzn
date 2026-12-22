@@ -1234,4 +1234,69 @@ extension MuznCore {
         let keep = Set(interestCards.filter { picked.contains($0.key) }.flatMap(\.cards))
         return interestCards.filter { !picked.contains($0.key) }.flatMap(\.cards).filter { !keep.contains($0) }
     }
+
+    // MARK: Muzn 3.4: retries, radar budget, camping and road verdicts that know about warnings and failed requests
+
+    /// Milliseconds to wait before trying a failed request again, or nil to give up. `status` 0 = no answer.
+    static func retryDelayMs(status: Int, attempt: Int) -> Int? {
+        let waits: [Int]
+        switch status {
+        case 0, 500...599: waits = [800, 2500]
+        case 429: waits = [4000]
+        default: waits = []
+        }
+        return attempt >= 0 && attempt < waits.count ? waits[attempt] : nil
+    }
+
+    /// How many radar frames to load without passing the per-minute limit. `costs`: tiles still to download for each
+    /// frame, newest first (0 when cached). The newest frame is always loaded.
+    static func radarFrames(costs: [Int], remaining: Int) -> Int {
+        var left = remaining, n = 0
+        for c in costs {
+            if n > 0 && c > left { break }
+            left -= c; n += 1
+        }
+        return n
+    }
+
+    /// Roughly the kingdom: where a missing official warning feed matters.
+    static func inKingdom(_ lat: Double, _ lon: Double) -> Bool { lat >= 16 && lat <= 32.4 && lon >= 34.4 && lon <= 55.8 }
+
+    /// European air quality index in words, and the value from which the air card moves up.
+    static func airLabel(_ aqi: Double) -> String {
+        aqi <= 20 ? "جيدة" : aqi <= 40 ? "مقبولة" : aqi <= 60 ? "متوسطة" : aqi <= 80 ? "سيئة" : aqi <= 100 ? "سيئة جداً" : "بالغة السوء"
+    }
+    static let badAirIndex = 100.0
+
+    struct Verdict: Equatable { var level: Int; var title: String; var why: String }
+
+    /// «قرار البر اليوم»: the next 12 hours, official warnings, wadis and storms. level 0 fine, 1 careful, 2 no.
+    static func barrVerdict(prob: Double, gust: Double, temp: Double, dust: Int, warningLevel: Int, wadiLevel: Int, storm: Bool) -> Verdict {
+        var no: [String] = [], careful: [String] = []
+        if warningLevel >= 2 { no.append("إنذار رسمي") } else if warningLevel == 1 { careful.append("إنذار رسمي أصفر") }
+        if wadiLevel >= 2 { no.append("جريان أودية متوقع") } else if wadiLevel == 1 { careful.append("جريان أودية محتمل") }
+        if storm { no.append("عاصفة رعدية قريبة") }
+        if prob >= 50 { no.append("مطر متوقع") } else if prob >= 25 { careful.append("فرصة مطر") }
+        if gust >= 45 { no.append("هبات قوية") } else if gust >= 32 { careful.append("هبات نشطة") }
+        if dust >= 3 { no.append("غبار كثيف") } else if dust == 2 { careful.append("غبار") }
+        if temp >= 45 { no.append("حر شديد") }
+        let level = no.isEmpty ? (careful.isEmpty ? 0 : 1) : 2
+        let title = ["البر مناسب اليوم", "البر بحذر وقريب", "لا تطلع للبر اليوم"][level]
+        let why = (no + careful).isEmpty ? "لا شيء يمنع خلال ١٢ ساعة" : (no + careful).joined(separator: "، ")
+        return Verdict(level: level, title: title, why: why)
+    }
+
+    /// Driving verdict from the weather now at each point; nil when any point is missing, so a failed request never reads as a clear road.
+    static func roadVerdict(names: [String], precip: [Double?], gust: [Double?], visibility: [Double?]) -> Verdict? {
+        var worst = 0; var notes: [String] = []
+        for (i, name) in names.enumerated() {
+            guard i < precip.count, i < gust.count, let p = precip[i], let g = gust[i] else { return nil }
+            let v = i < visibility.count ? (visibility[i] ?? 99_999) : 99_999
+            let level = p >= 2 || g >= 60 || v < 1000 ? 2 : (p > 0.1 || g >= 40 || v < 4000 ? 1 : 0)
+            worst = max(worst, level)
+            if level > 0 { notes.append(name + (p > 0.1 ? " مطر" : g >= 40 ? " رياح قوية" : " رؤية منخفضة")) }
+        }
+        return Verdict(level: worst, title: ["الطريق صافٍ", "امشِ بحذر", "الأفضل تأجيل السفر"][worst],
+                       why: notes.isEmpty ? "لا مطر ولا رياح قوية على ينبع والمدينة ومنتصف الطريق الآن." : notes.joined(separator: " · "))
+    }
 }

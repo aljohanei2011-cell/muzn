@@ -48,7 +48,9 @@ object Api12 {
     }
 
     /** Current warnings in the kingdom; each alert is fetched once and cached (alerts never change once issued). */
-    suspend fun warnings(ctx: Context): List<Warning>? = runCatching {
+    class WarningFeed(val list: List<Warning>, /** False when some alerts in the list could not be read. */ val complete: Boolean)
+
+    suspend fun warnings(ctx: Context): WarningFeed? = runCatching {
         val rss = Api.text("https://www.ncm.gov.sa/ar/cap-alerts")
         val f = File(File(ctx.cacheDir, "wx").apply { mkdirs() }, "cap_cache.json")
         val cache = mutableMapOf<String, Warning>()
@@ -57,16 +59,21 @@ object Api12 {
             val link = tag(it, "link") ?: return@mapNotNull null
             (tag(it, "guid") ?: link).trim('{', '}') to link
         }
+        var complete = true
         coroutineScope {
             items.filter { cache[it.first] == null }.map { (id, link) ->
-                async { runCatching { parseCap(Api.text(link, 15_000), id) }.getOrNull() }
+                async {
+                    val x = runCatching { Api.text(link, 15_000) }.getOrNull()
+                    if (x == null) complete = false
+                    x?.let { runCatching { parseCap(it, id) }.getOrNull() }
+                }
             }.awaitAll().filterNotNull().forEach { cache[it.id] = it }
         }
         val now = System.currentTimeMillis()
         val keep = cache.values.filter { it.expires > now - 3_600_000 }
         withContext(Dispatchers.IO) { f.writeText(JSONArray(keep.map { it.json() }).toString()) }
         val live = items.map { it.first }.toSet()
-        keep.filter { it.id in live && it.expires > now }.sortedWith(compareByDescending<Warning> { it.level }.thenBy { it.onset })
+        WarningFeed(keep.filter { it.id in live && it.expires > now }.sortedWith(compareByDescending<Warning> { it.level }.thenBy { it.onset }), complete)
     }.getOrNull()
 
     /** True when the H SAF satellite rain estimate (H63) shows rain at the place. */

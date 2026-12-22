@@ -20,7 +20,7 @@ struct AppointmentsView: View {
                 ForEach(list) { a in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(a.title).mFont(16, .semibold).foregroundStyle(Theme.text)
-                        Text(Fmt.weekday(a.date) + " " + Fmt.clock(a.date) + " · " + a.placeName).mFont(12).foregroundStyle(Theme.text2)
+                        Text(Fmt.dev.weekday(a.date) + " " + Fmt.dev.clock(a.date) + " · " + a.placeName).mFont(12).foregroundStyle(Theme.text2)
                         if let v = verdicts[a.id] {
                             HStack(spacing: 6) {
                                 Circle().fill(color(v.level)).frame(width: 10, height: 10)

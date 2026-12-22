@@ -79,7 +79,7 @@ object Alerts {
         val targets = if (s.alerts && s.allSaved) Store.savedPlaces(ctx, 5) else listOf(primary)
         val sent = runCatching { JSONObject(prefs.getString("sent", "{}")) }.getOrDefault(JSONObject())
         val keep = JSONObject(); sent.keys().forEach { k -> if (now - sent.optLong(k) < 3 * 86_400_000L) keep.put(k, sent.optLong(k)) }
-        val allWarnings = if (s.alerts && s.warnings) Api12.warnings(ctx) else null
+        val allWarnings = if (s.alerts && s.warnings) Api12.warnings(ctx)?.list else null
 
         for (p in targets) {
             val isPrimary = p.id == primary.id
@@ -112,7 +112,7 @@ object Alerts {
                 if (s.warnings) for (w in e.warnings) {
                     val k = "warn-" + w.id
                     if (keep.has(k)) continue
-                    post(ctx, k.hashCode(), "إنذار ${w.levelName}: ${w.event}", (w.area.ifEmpty { p.name }) + " · حتى " + Fmt.weekday(w.expires) + " " + Fmt.clock(w.expires) + " · المركز الوطني للأرصاد")
+                    post(ctx, k.hashCode(), "إنذار ${w.levelName}: ${w.event}", (w.area.ifEmpty { p.name }) + " · حتى " + app.muzn.data.DevFmt.weekday(w.expires) + " " + app.muzn.data.DevFmt.clock(w.expires) + " · المركز الوطني للأرصاد")
                     keep.put(k, now)
                 }
                 // A thunderstorm cell seen by satellite and heading here.
@@ -128,19 +128,19 @@ object Alerts {
             if (isPrimary) {
                 LiveRain.current(ctx, f, p, s.ongoingWeather, app.muzn.data.Read.now(f, e.dustAt(now)))
                 // Morning brief: the first check inside the chosen hour.
-                val briefKey = "brief-" + Time.startOfDay(now)
-                if (s.brief && Time.hourOf(now) == s.briefHour && !keep.has(briefKey)) {
+                val briefKey = "brief-" + app.muzn.data.DevTime.startOfDay(now)
+                if (s.brief && app.muzn.data.DevTime.hourOf(now) == s.briefHour && !keep.has(briefKey)) {
                     f.today?.let { d ->
-                        val dust = f.hours.filter { Time.sameDay(it.time, now) }.maxOfOrNull { e.dustAt(it.time) } ?: 0
+                        val dust = f.hours.filter { app.muzn.data.DevTime.sameDay(it.time, now) }.maxOfOrNull { e.dustAt(it.time) } ?: 0
                         post(ctx, 7, "طقس اليوم · " + p.name, MuznCore.brief(d.tMax, d.tMin, d.prob, d.precip, d.gust, dust, Store.cachedNormal(ctx, p)))
                         keep.put(briefKey, now)
                     }
                 }
                 // Evening brief: tomorrow, in the first check inside the chosen hour.
-                val eveKey = "evening-" + Time.startOfDay(now)
-                if (s.evening && Time.hourOf(now) == s.eveningHour && !keep.has(eveKey)) {
-                    f.days.firstOrNull { Time.dayDiff(it.date) == 1 }?.let { d ->
-                        val dust = f.hours.filter { Time.dayDiff(it.time) == 1 }.maxOfOrNull { e.dustAt(it.time) } ?: 0
+                val eveKey = "evening-" + app.muzn.data.DevTime.startOfDay(now)
+                if (s.evening && app.muzn.data.DevTime.hourOf(now) == s.eveningHour && !keep.has(eveKey)) {
+                    f.days.firstOrNull { app.muzn.data.DevTime.dayDiff(it.date) == 1 }?.let { d ->
+                        val dust = f.hours.filter { app.muzn.data.DevTime.dayDiff(it.time) == 1 }.maxOfOrNull { e.dustAt(it.time) } ?: 0
                         val normal = e.normalFor(d.date)?.tMax?.takeIf { !it.isNaN() }
                         post(ctx, 8, "طقس الغد · " + p.name, MuznCore.brief(d.tMax, d.tMin, d.prob, d.precip, d.gust, dust, normal))
                         keep.put(eveKey, now)
@@ -175,7 +175,7 @@ object Alerts {
             val v = MuznCore.appointmentVerdict(hours(f, Extras()), a.date / 1000.0, s.thresholds) ?: continue
             val change = MuznCore.appointmentChange(a.lastLevel, v.first)
             if (change != 0) post(ctx, ("appt-" + a.id + "-" + v.first).hashCode(), if (change > 0) "الطقس لا يناسب موعدك" else "تحسّن الطقس على موعدك",
-                "${a.title} · ${Fmt.weekday(a.date)} ${Fmt.clock(a.date)}: ${v.second}")
+                "${a.title} · ${app.muzn.data.DevFmt.weekday(a.date)} ${app.muzn.data.DevFmt.clock(a.date)}: ${v.second}")
             list[i] = a.copy(lastLevel = v.first); changed = true
         }
         if (changed) Appointments.save(prefs, list)

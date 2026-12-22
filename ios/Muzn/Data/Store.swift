@@ -8,8 +8,8 @@ final class Store: NSObject, ObservableObject, CLLocationManagerDelegate {
     static let riyadh = Place(id: "riyadh", name: "الرياض", lat: 24.7136, lon: 46.6753)
 
     @Published var places: [Place] = []
-    @Published var selectedID: String = Store.riyadh.id
-    @Published var forecasts: [String: Forecast] = [:]
+    @Published var selectedID: String = Store.riyadh.id { didSet { applyZone() } }
+    @Published var forecasts: [String: Forecast] = [:] { didSet { applyZone() } }
     @Published var extras: [String: Extras] = [:]
     @Published var briefs: [String: Services.Brief] = [:]
     @Published var runs: [String: [ModelRun]] = [:]
@@ -42,9 +42,13 @@ final class Store: NSObject, ObservableObject, CLLocationManagerDelegate {
             if let f: Forecast = Disk.load("fc_\(p.id).json") { forecasts[p.id] = f }
             if let e: Extras = Disk.load("ex_\(p.id).json") { extras[p.id] = e }
         }
+        applyZone()
         lm.delegate = self
         lm.desiredAccuracy = kCLLocationAccuracyKilometer
     }
+
+    /// 3.4: hours and days on screen follow the selected place's clock.
+    private func applyZone() { Zone.place = forecast?.tz.flatMap { TimeZone(identifier: $0) } ?? .current }
 
     // MARK: Places
 
@@ -109,47 +113,24 @@ final class Store: NSObject, ObservableObject, CLLocationManagerDelegate {
         if !force, let f = forecasts[p.id], Date().timeIntervalSince(f.fetchedAt) < 10 * 60 { return }
         loading = true
         defer { loading = false }
-        async let fc = try? API.forecast(lat: p.lat, lon: p.lon)
-        async let dust = Services.dust(lat: p.lat, lon: p.lon)
-        async let obs = Services.observation(lat: p.lat, lon: p.lon)
-        async let odds = Services.odds(lat: p.lat, lon: p.lon)
-        async let models = ModelsService.runs(lat: p.lat, lon: p.lon)
-        async let warns = Services12.warnings()
-        async let satRain = Services12.satelliteRain(lat: p.lat, lon: p.lon)
-        async let storms = Services12.storms(lat: p.lat, lon: p.lon)
-        async let cyclones = Services12.cyclones(lat: p.lat, lon: p.lon)
-        async let sea = Services12.sea(lat: p.lat, lon: p.lon)
-        async let past = Services12.pastRain(lat: p.lat, lon: p.lon)
-        async let tide = Services13.tide(lat: p.lat, lon: p.lon)
-        async let flash = Services13.lightning(lat: p.lat, lon: p.lon)
-        async let air = Services.airQuality(lat: p.lat, lon: p.lon)
-        async let ySea = Services12.sea(lat: 24.09, lon: 38.06)
-        async let yWind = Services.yanbuWind()
-        async let roadYM = Services.roadYanbuMadinah()
-        if let f = await fc {
+        let lat = p.lat, lon = p.lon, hidden = Set(settings.hiddenCards)
+        async let warned: Void = refreshWarnings(p)
+        async let modelled: Void = refreshModels(p)
+        async let rest: Void = refreshExtras(p, hidden: hidden)
+        if let f = try? await API.forecast(lat: lat, lon: lon) {
             forecasts[p.id] = f; failed = false; offline = false
             Disk.save(f, "fc_\(p.id).json")
         } else if forecasts[p.id] == nil { failed = true } else { offline = true }
-        var e = extras[p.id] ?? Extras()
-        let d = await dust; if !d.isEmpty { e.dust = d }
-        e.observation = await obs
-        let o = await odds; if !o.isEmpty { e.odds = o }
-        e.fetchedAt = Date()
-        let r = await models; if !r.isEmpty { runs[p.id] = r }
-        if let w = await warns { allWarnings = w; e.warnings = w.filter { $0.covers(lat: p.lat, lon: p.lon) } }
-        e.satRain = await satRain
-        e.storms = await storms
-        e.cyclones = await cyclones
-        e.sea = await sea
-        if let pr = await past { e.pastDay = pr.day; e.pastWeek = pr.week }
-        e.tide = await tide
-        e.air = await air; e.yanbuSea = await ySea; e.yanbuWind = await yWind; e.roadYM = await roadYM
-        if let l = await flash, l.km <= 100 { e.lightningKm = l.km; e.lightningAge = l.ageMin } else { e.lightningKm = nil; e.lightningAge = nil }
+        _ = await (warned, modelled, rest)
         if let f = forecasts[p.id] { Verify.record(place: p, forecast: f) }
-        e.verify = await Services13.verify(place: p, station: e.observation?.id)
-        extras[p.id] = e
+        let checked = await Services13.verify(place: p, station: extras[p.id]?.observation?.id)
+        update(p) { $0.verify = checked; $0.fetchedAt = Date() }
+        var e = extras[p.id] ?? Extras()
         // Slower or rarer parts after the screen is filled.
-        if e.weeks == nil || Date().timeIntervalSince(e.fetchedAt) > 0 { let w = await Services12.weeks(lat: p.lat, lon: p.lon); if !w.isEmpty { extras[p.id]?.weeks = w } }
+        if (e.weeks ?? []).isEmpty || Date().timeIntervalSince(e.weeksAt ?? .distantPast) > 12 * 3600 {
+            let w = await Services12.weeks(lat: lat, lon: lon)
+            if !w.isEmpty { update(p) { $0.weeks = w; $0.weeksAt = Date() } }
+        }
         let rainSoon = (forecasts[p.id]?.futureHours.prefix(24).reduce(0) { $0 + $1.precip } ?? 0) >= 2
         if rainSoon { extras[p.id]?.wadis = await Services12.wadis(lat: p.lat, lon: p.lon) } else { extras[p.id]?.wadis = [] }
         if let ex = extras[p.id] { e = ex }
@@ -160,6 +141,58 @@ final class Store: NSObject, ObservableObject, CLLocationManagerDelegate {
         if let r = await Services13.records(lat: p.lat, lon: p.lon) { extras[p.id]?.records = r; if let ex = extras[p.id] { Disk.save(ex, "ex_\(p.id).json") } }
         Notify.reschedule(self)
         if settings.liveRain { RainLive.update(self); WxLive.update(self) }
+    }
+
+    private func update(_ p: Place, _ change: (inout Extras) -> Void) {
+        var e = extras[p.id] ?? Extras()
+        change(&e)
+        extras[p.id] = e
+    }
+
+    private func refreshWarnings(_ p: Place) async {
+        guard let w = await Services12.warnings() else { update(p) { $0.warningsFailed = true }; return }
+        allWarnings = w.list
+        update(p) { $0.warnings = w.list.filter { $0.covers(lat: p.lat, lon: p.lon) }; $0.warningsFailed = !w.complete }
+    }
+
+    private func refreshModels(_ p: Place) async {
+        let r = await ModelsService.runs(lat: p.lat, lon: p.lon)
+        if !r.isEmpty { runs[p.id] = r }
+    }
+
+    private typealias Patch = @Sendable (inout Extras) -> Void
+
+    /// 3.4: each part appears as soon as it arrives instead of waiting for the slowest source.
+    private func refreshExtras(_ p: Place, hidden: Set<String>) async {
+        let lat = p.lat, lon = p.lon
+        await withTaskGroup(of: Patch.self) { g in
+            g.addTask { () -> Patch in let v = await Services.dust(lat: lat, lon: lon); return { if !v.isEmpty { $0.dust = v } } }
+            g.addTask { () -> Patch in let v = await Services.observation(lat: lat, lon: lon); return { $0.observation = v } }
+            g.addTask { () -> Patch in let v = await Services.odds(lat: lat, lon: lon); return { if !v.isEmpty { $0.odds = v } } }
+            g.addTask { () -> Patch in let v = await Services12.satelliteRain(lat: lat, lon: lon); return { $0.satRain = v } }
+            g.addTask { () -> Patch in let v = await Services12.storms(lat: lat, lon: lon); return { $0.storms = v } }
+            g.addTask { () -> Patch in let v = await Services12.cyclones(lat: lat, lon: lon); return { $0.cyclones = v } }
+            g.addTask { () -> Patch in let v = await Services12.sea(lat: lat, lon: lon); return { $0.sea = v } }
+            g.addTask { () -> Patch in let v = await Services12.pastRain(lat: lat, lon: lon); return { if let v { $0.pastDay = v.day; $0.pastWeek = v.week } } }
+            g.addTask { () -> Patch in let v = await Services13.tide(lat: lat, lon: lon); return { $0.tide = v } }
+            g.addTask { () -> Patch in
+                let v = await Services13.lightning(lat: lat, lon: lon)
+                return { if let v, v.km <= 100 { $0.lightningKm = v.km; $0.lightningAge = v.ageMin } else { $0.lightningKm = nil; $0.lightningAge = nil } }
+            }
+            g.addTask { () -> Patch in let v = await Services.airQuality(lat: lat, lon: lon); return { $0.air = v } }
+            if !hidden.contains("yanbuSea") {
+                g.addTask { () -> Patch in
+                    async let sea = Services12.sea(lat: 24.09, lon: 38.06)
+                    async let wind = Services.yanbuWind()
+                    let s = await sea, w = await wind
+                    return { $0.yanbuSea = s; $0.yanbuWind = w }
+                }
+            }
+            if !hidden.contains("roadYM") {
+                g.addTask { () -> Patch in let v = await Services.roadYanbuMadinah(); return { $0.roadYM = v } }
+            }
+            for await patch in g { update(p) { patch(&$0) } }
+        }
     }
 
     func refreshBriefs() async {
