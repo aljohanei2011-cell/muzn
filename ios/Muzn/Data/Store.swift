@@ -35,7 +35,7 @@ final class Store: NSObject, ObservableObject, CLLocationManagerDelegate {
     override init() {
         super.init()
         if let d = ud.data(forKey: "places"), let p = try? JSONDecoder().decode([Place].self, from: d) { places = p }
-        if places.isEmpty { places = [Store.riyadh] }
+        if places.isEmpty { places = [Store.riyadh, Place(id: "yanbu", name: "ينبع", lat: 24.09, lon: 38.06), Place(id: "london", name: "لندن", lat: 51.5, lon: -0.12), Place(id: "abha", name: "أبها", lat: 18.22, lon: 42.5)] }
         if let d = ud.data(forKey: "gps"), let g = try? JSONDecoder().decode(Place.self, from: d) { gps = g }
         selectedID = ud.string(forKey: "selected") ?? gps?.id ?? places[0].id
         for p in allPlaces {
@@ -271,7 +271,7 @@ struct Settings: Codable, Equatable {
     /// 3.3: a focused «الآن» (the rest under «المزيد»), cards that move up when their event happens, first-run interests.
     var focusHome = true
     var smartOrder = true
-    var onboarded = false
+    var onboarded = true
     /// 3.5: background follows the hour and weather; prayer reminders; no alerts (except red warnings) in the quiet hours.
     var skyAuto = true
     var prayer = true

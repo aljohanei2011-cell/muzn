@@ -43,7 +43,7 @@ fun SettingsScreen(onClose: () -> Unit, onDesk: () -> Unit = {}, askNotify: ((Bo
     val s = Store.settings
     val ctx = LocalContext.current
     fun set(n: Settings) = Store.updateSettings(n)
-    var page by rememberSaveable { mutableStateOf("") }
+    var page by rememberSaveable { mutableStateOf((ctx as android.app.Activity).intent.getStringExtra("page") ?: "") }
     var note by remember { mutableStateOf("") }
     val scroll = remember(page) { ScrollState(0) }
     BackHandler { if (page.isEmpty()) onClose() else page = "" }

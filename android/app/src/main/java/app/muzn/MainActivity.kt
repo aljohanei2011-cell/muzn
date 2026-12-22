@@ -77,8 +77,8 @@ class MainActivity : ComponentActivity() {
             val dark = isSystemInDarkTheme()
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalDark provides dark) {
                 MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Color(0xFF8CCBFF)) else lightColorScheme(primary = Color(0xFF1B74C4))) {
-                    var tab by rememberSaveable { mutableIntStateOf(0) }
-                    var sheet by rememberSaveable { mutableStateOf("") }
+                    var tab by rememberSaveable { mutableIntStateOf(intent.getIntExtra("tab", 0)) }
+                    var sheet by rememberSaveable { mutableStateOf(intent.getStringExtra("sheet") ?: "") }
                     val wide = LocalConfiguration.current.screenWidthDp >= 840
                     Box(Modifier.fillMaxSize().background(T.bg)) {
                         Crossfade(tab, label = "tab") { t ->

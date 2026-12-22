@@ -44,7 +44,7 @@ struct MuznApp: App {
 struct RootView: View {
     @EnvironmentObject var store: Store
     @Environment(\.horizontalSizeClass) private var size
-    @State private var tab = 0
+    @State private var tab = UserDefaults.standard.integer(forKey: "startTab")
 
     var body: some View {
         if size == .regular { TabletView() } else { phone }

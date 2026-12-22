@@ -7,7 +7,7 @@ struct NowView: View {
     @Binding var tab: Int
     var wide = false
     @State private var range = 0
-    @State private var showSettings = false
+    @State private var showSettings = UserDefaults.standard.bool(forKey: "startSettings")
     @State private var showModels = false
     @State private var showRoad = false
     @State private var showAppts = false

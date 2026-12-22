@@ -11,6 +11,8 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
+            let pg = UserDefaults.standard.string(forKey: "startPage") ?? ""
+            if pg == "cards" { CardsPage() } else if pg == "alerts" { AlertsPage() } else if pg == "display" { DisplayPage() } else {
             Form {
                 Section {
                     link("التنبيهات", "bell", store.settings.alerts ? "مفعّلة" : "متوقفة") { AlertsPage() }
@@ -43,6 +45,7 @@ struct SettingsView: View {
                 message = store.restore(from: u) ? "تمت استعادة مدنك وإعداداتك ومواعيدك." : "هذا الملف ليس نسخة احتياطية من مُزن على الآيفون."
             }
             .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("حسناً") {} }
+            }
         }
     }
 

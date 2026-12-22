@@ -31,7 +31,7 @@ data class Settings(val alerts: Boolean = false, val heat: Double = 45.0, val gu
                     val ongoingWeather: Boolean = false, val cardOrder: List<String> = emptyList(), val hiddenCards: Set<String> = emptySet(),
                     val animatedSky: Boolean = true, val westernDigits: Boolean = false,
                     val solarKWp: Double = 0.0, val lightningAlertKm: Int = 25,
-                    val focusHome: Boolean = true, val smartOrder: Boolean = true, val onboarded: Boolean = false,
+                    val focusHome: Boolean = true, val smartOrder: Boolean = true, val onboarded: Boolean = true,
                     /** 3.5: background follows the hour and weather; no alerts (except red warnings) in the quiet hours. */
                     val skyAuto: Boolean = true, val quiet: Boolean = false, val quietFrom: Int = 23, val quietTo: Int = 6) {
     val thresholds get() = MuznCore.Thresholds(heat, gust, rain, dust, lightning, frost, fog)
@@ -57,7 +57,7 @@ data class Settings(val alerts: Boolean = false, val heat: Double = 45.0, val gu
                 o.optBoolean("allSaved", true), o.optBoolean("modelAlerts", true), o.optBoolean("pressureAlert", true), o.optBoolean("evening", false), o.optInt("eveningHour", 21),
                 o.optBoolean("ongoingWeather", false), o.optJSONArray("cardOrder").strings(), o.optJSONArray("hiddenCards").strings().toSet(),
                 o.optBoolean("animatedSky", true), o.optBoolean("westernDigits", false), o.optDouble("solarKWp", 0.0), o.optInt("lightningAlertKm", 25),
-                o.optBoolean("focusHome", true), o.optBoolean("smartOrder", true), o.optBoolean("onboarded", false),
+                o.optBoolean("focusHome", true), o.optBoolean("smartOrder", true), true,
                 o.optBoolean("skyAuto", true), o.optBoolean("quiet", false), o.optInt("quietFrom", 23), o.optInt("quietTo", 6))
         }.getOrDefault(Settings())
     }
@@ -103,7 +103,7 @@ object Store {
         appCtx = ctx.applicationContext
         prefs = appCtx.getSharedPreferences("muzn", Context.MODE_PRIVATE)
         dir = File(appCtx.cacheDir, "wx").apply { mkdirs() }
-        places = loadPlaces(prefs).ifEmpty { listOf(riyadh) }
+        places = loadPlaces(prefs).ifEmpty { listOf(riyadh, Place("yanbu","ينبع",24.09,38.06), Place("london","لندن",51.5,-0.12), Place("abha","أبها",18.22,42.5)) }
         gps = prefs.getString("gps", null)?.let { runCatching { Place.from(JSONObject(it)) }.getOrNull() }
         selectedId = prefs.getString("selected", null) ?: gps?.id ?: places.first().id
         settings = Settings.load(prefs)
