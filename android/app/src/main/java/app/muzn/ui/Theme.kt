@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 
 val LocalDark = staticCompositionLocalOf { false }
 
-/** Muzn's colours: light cards on a soft grey ground, a dark hero card, indigo accent, rain blue (each with a dark-mode twin). */
+/** Muzn's colours: light cards on a soft grey ground, a dark hero card, sky-blue accent, rain blue (each with a dark-mode twin). */
 object T {
     private val d @Composable get() = LocalDark.current
     val bg @Composable get() = if (d) Color(0xFF0E1015) else Color(0xFFF3F4F8)
@@ -25,9 +25,9 @@ object T {
     val text2 @Composable get() = if (d) Color(0xFFA7ADBC) else Color(0xFF5B6170)
     val hero @Composable get() = if (d) Color(0xFF262A35) else Color(0xFF111318)
     val heroText2 = Color(0xFFA7ADBC)
-    val accent = Color(0xFF5146E5)
-    val accentText @Composable get() = if (d) Color(0xFFA5A0FF) else Color(0xFF4338CA)
-    val accentSoft @Composable get() = if (d) Color(0xFF2A2850) else Color(0xFFEEEDFD)
+    val accent = Color(0xFF1B74C4)
+    val accentText @Composable get() = if (d) Color(0xFF8CCBFF) else Color(0xFF0F5F9E)
+    val accentSoft @Composable get() = if (d) Color(0xFF16375C) else Color(0xFFDCEBFA)
     val rain = Color(0xFF7CC9E8)
     val rainDeep @Composable get() = if (d) Color(0xFF7CC9E8) else Color(0xFF0B6A93)
     val rainSoft @Composable get() = if (d) Color(0xFF16303D) else Color(0xFFE0F2FE)
@@ -106,6 +106,9 @@ object Ico {
     val back by lazy { icon("back", "M9 6l6 6l-6 6") }
     val close by lazy { icon("close", "M6 6l12 12M18 6L6 18") }
     val search by lazy { icon("search", "M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12z", "M20 20l-4.5-4.5") }
+    val gear by lazy { icon("gear", "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z",
+        "M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8", "M12 5.4a6.6 6.6 0 1 0 0 13.2a6.6 6.6 0 1 0 0-13.2z") }
+    val check by lazy { icon("check", "M5 12.5l4.5 4.5L19 7.5") }
     val trash by lazy { icon("trash", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13") }
     val cloud by lazy { icon("cloud", "M6.5 17h11a3.5 3.5 0 0 0 0-7a5 5 0 0 0-9.6 1.2A3 3 0 0 0 6.5 17z") }
     val wind by lazy { icon("wind", "M3 8h10a3 3 0 1 0-3-3", "M3 12h15a3 3 0 1 1-3 3", "M3 16h7") }

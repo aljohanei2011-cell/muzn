@@ -51,7 +51,7 @@ struct RoadView: View {
                 }
                 .padding(16)
             }
-            .background(NightBackground())
+            .background(SkyBackground())
             .navigationTitle("طقس الطريق")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("تم") { dismiss() } } }

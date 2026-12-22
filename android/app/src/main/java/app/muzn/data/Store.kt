@@ -31,8 +31,13 @@ data class Settings(val alerts: Boolean = false, val heat: Double = 45.0, val gu
                     val ongoingWeather: Boolean = false, val cardOrder: List<String> = emptyList(), val hiddenCards: Set<String> = emptySet(),
                     val animatedSky: Boolean = true, val westernDigits: Boolean = false,
                     val solarKWp: Double = 0.0, val lightningAlertKm: Int = 25,
-                    val focusHome: Boolean = true, val smartOrder: Boolean = true, val onboarded: Boolean = false) {
+                    val focusHome: Boolean = true, val smartOrder: Boolean = true, val onboarded: Boolean = false,
+                    /** 3.5: background follows the hour and weather; no alerts (except red warnings) in the quiet hours. */
+                    val skyAuto: Boolean = true, val quiet: Boolean = false, val quietFrom: Int = 23, val quietTo: Int = 6) {
     val thresholds get() = MuznCore.Thresholds(heat, gust, rain, dust, lightning, frost, fog)
+
+    /** By the phone's clock. */
+    fun isQuiet(t: Long = System.currentTimeMillis()) = quiet && MuznCore.inQuiet(DevTime.hourOf(t), quietFrom, quietTo)
 
     fun save(p: SharedPreferences) = p.edit().putString("settings", JSONObject().put("alerts", alerts).put("heat", heat).put("gust", gust).put("rain", rain)
         .put("dust", dust).put("lightning", lightning).put("frost", frost).put("fog", fog).put("brief", brief).put("briefHour", briefHour)
@@ -40,7 +45,8 @@ data class Settings(val alerts: Boolean = false, val heat: Double = 45.0, val gu
         .put("pressureAlert", pressureAlert).put("evening", evening).put("eveningHour", eveningHour).put("ongoingWeather", ongoingWeather)
         .put("cardOrder", JSONArray(cardOrder)).put("hiddenCards", JSONArray(hiddenCards.toList()))
         .put("animatedSky", animatedSky).put("westernDigits", westernDigits).put("solarKWp", solarKWp).put("lightningAlertKm", lightningAlertKm)
-        .put("focusHome", focusHome).put("smartOrder", smartOrder).put("onboarded", onboarded).toString()).apply()
+        .put("focusHome", focusHome).put("smartOrder", smartOrder).put("onboarded", onboarded)
+        .put("skyAuto", skyAuto).put("quiet", quiet).put("quietFrom", quietFrom).put("quietTo", quietTo).toString()).apply()
 
     companion object {
         fun load(p: SharedPreferences): Settings = runCatching {
@@ -51,7 +57,8 @@ data class Settings(val alerts: Boolean = false, val heat: Double = 45.0, val gu
                 o.optBoolean("allSaved", true), o.optBoolean("modelAlerts", true), o.optBoolean("pressureAlert", true), o.optBoolean("evening", false), o.optInt("eveningHour", 21),
                 o.optBoolean("ongoingWeather", false), o.optJSONArray("cardOrder").strings(), o.optJSONArray("hiddenCards").strings().toSet(),
                 o.optBoolean("animatedSky", true), o.optBoolean("westernDigits", false), o.optDouble("solarKWp", 0.0), o.optInt("lightningAlertKm", 25),
-                o.optBoolean("focusHome", true), o.optBoolean("smartOrder", true), o.optBoolean("onboarded", false))
+                o.optBoolean("focusHome", true), o.optBoolean("smartOrder", true), o.optBoolean("onboarded", false),
+                o.optBoolean("skyAuto", true), o.optBoolean("quiet", false), o.optInt("quietFrom", 23), o.optInt("quietTo", 6))
         }.getOrDefault(Settings())
     }
 }
@@ -116,6 +123,43 @@ object Store {
     fun updateSettings(s: Settings) {
         settings = s; s.save(prefs); Alerts.schedule(appCtx)
         forecast?.let { if (selected.id == savedPlace(appCtx).id) live(it, selected, extra) }
+    }
+
+    // Backup (3.5): places, settings and appointments in one file.
+
+    fun backup(): String = JSONObject().put("app", "muzn-android").put("settings", prefs.getString("settings", "{}"))
+        .put("places", JSONArray(places.map { it.json() })).put("appointments", JSONArray(Appointments.load(prefs).map { it.json() })).toString()
+
+    /** Settings are replaced; places and appointments are added to the ones already here. False when the file is not a Muzn backup. */
+    fun restore(text: String): Boolean = runCatching {
+        val o = JSONObject(text)
+        require(o.optString("app") == "muzn-android")
+        val newPlaces = o.getJSONArray("places").objects().map { Place.from(it) }
+        val newAppts = o.getJSONArray("appointments").objects().map { Appointment.from(it) }
+        JSONObject(o.getString("settings"))
+        places = places + newPlaces.filter { p -> places.none { it.id == p.id } }
+        savePlaces()
+        val have = Appointments.load(prefs)
+        Appointments.save(prefs, have + newAppts.filter { a -> have.none { it.id == a.id } })
+        prefs.edit().putString("settings", o.getString("settings")).commit()
+        updateSettings(Settings.load(prefs))
+        refreshBriefs()
+        true
+    }.getOrDefault(false)
+
+    /** Time of day and weather for the page background, from the hours around now. */
+    val sky: Pair<String, String>? get() {
+        val f = forecast ?: return null
+        val now = System.currentTimeMillis()
+        fun day(offset: Long) = f.hours.minByOrNull { kotlin.math.abs(it.time - now - offset) }?.isDay ?: f.current.isDay
+        return MuznCore.skyPhase(day(-3_600_000), day(0), day(3_600_000)) to MuznCore.skyScene(f.current.code, f.current.precip, extra.dustAt(now) >= 2)
+    }
+
+    /** Moves to the neighbouring place after a sideways swipe on the top of «الآن». */
+    fun swipe(dx: Double, dy: Double): Boolean {
+        val all = allPlaces
+        val t = MuznCore.swipeTarget(all.indexOfFirst { it.id == selected.id }, all.size, dx, dy) ?: return false
+        select(all[t]); return true
     }
 
     /** The rain countdown and the weather-now notification follow the alerts place (Muzn 1.4). */

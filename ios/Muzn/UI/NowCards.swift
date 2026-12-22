@@ -37,14 +37,10 @@ struct CardsOrderSection: View {
     var body: some View {
         let order = NowCards.ordered(store.settings.cardOrder)
         Section {
-            ForEach(Array(order.enumerated()), id: \.element) { i, k in
+            ForEach(order, id: \.self) { k in
                 HStack(spacing: 10) {
                     Text(NowCards.name(k)).foregroundStyle(store.settings.hiddenCards.contains(k) ? Theme.text2 : Theme.text)
                     Spacer()
-                    Button { NowCards.move(&store.settings, k, by: -1) } label: { Image(systemName: "chevron.up") }
-                        .buttonStyle(.borderless).disabled(i == 0).accessibilityLabel("نقل \(NowCards.name(k)) للأعلى")
-                    Button { NowCards.move(&store.settings, k, by: 1) } label: { Image(systemName: "chevron.down") }
-                        .buttonStyle(.borderless).disabled(i == order.count - 1).accessibilityLabel("نقل \(NowCards.name(k)) للأسفل")
                     if k != "hero" {
                         Toggle("", isOn: Binding(get: { !store.settings.hiddenCards.contains(k) }, set: { on in
                             if on { store.settings.hiddenCards.removeAll { $0 == k } } else if !store.settings.hiddenCards.contains(k) { store.settings.hiddenCards.append(k) }
@@ -52,9 +48,16 @@ struct CardsOrderSection: View {
                     }
                 }
             }
+            .onMove { from, to in
+                var o = order
+                o.move(fromOffsets: from, toOffset: to)
+                store.settings.cardOrder = o
+            }
+        } header: { Text("الترتيب والظهور") } footer: { Text("اسحب البطاقة من علامة ☰ لتغيير مكانها، وأخفِ ما لا تحتاجه.") }
+        Section {
             Button("الترتيب الافتراضي") { store.settings.cardOrder = []; store.settings.hiddenCards = [] }
             Button("اختيار الاهتمامات من جديد") { store.settings.onboarded = false }
-        } header: { Text("بطاقات «الآن»") } footer: { Text("رتّب البطاقات بالسهمين، وأخفِ ما لا تحتاجه.") }
+        }
         Section {
             Toggle("شاشة مركّزة", isOn: $store.settings.focusHome)
             Toggle("ترتيب ذكي حسب الحالة", isOn: $store.settings.smartOrder)

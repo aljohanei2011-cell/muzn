@@ -227,7 +227,7 @@ object Api {
         if (places.isEmpty()) return@runCatching emptyMap()
         val q = mapOf("latitude" to places.joinToString(",") { String.format(Locale.US, "%.3f", it.lat) },
             "longitude" to places.joinToString(",") { String.format(Locale.US, "%.3f", it.lon) },
-            "current" to "temperature_2m,weather_code,is_day", "hourly" to "temperature_2m,precipitation", "daily" to "temperature_2m_max",
+            "current" to "temperature_2m,weather_code,is_day", "hourly" to "temperature_2m,precipitation", "daily" to "temperature_2m_max,temperature_2m_min",
             "past_days" to "1", "forecast_days" to "2", "timezone" to "auto", "timeformat" to "unixtime")
         val raw = text(url("https://api.open-meteo.com/v1/forecast", q)).trim()
         val list = if (raw.startsWith("[")) JSONArray(raw).objects() else listOf(JSONObject(raw))
@@ -238,7 +238,7 @@ object Api {
             val idx = ht.indices.filter { ht[it] >= now - 1800 }.take(24)
             val mx = d.nums("temperature_2m_max")
             p.id to Brief(c.num("temperature_2m") ?: 0.0, (c.num("weather_code") ?: 0.0).toInt(), (c.num("is_day") ?: 1.0) > 0,
-                idx.mapNotNull { tv.getOrNull(it) }, idx.take(6).any { (pv.getOrNull(it) ?: 0.0) >= 0.2 }, mx.getOrNull(1) ?: 0.0, mx.getOrNull(0))
+                idx.mapNotNull { tv.getOrNull(it) }, idx.take(6).any { (pv.getOrNull(it) ?: 0.0) >= 0.2 }, mx.getOrNull(1) ?: 0.0, mx.getOrNull(0), d.nums("temperature_2m_min").getOrNull(1) ?: 0.0)
         }
     }.getOrDefault(emptyMap())
 

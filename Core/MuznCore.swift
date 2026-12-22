@@ -1299,4 +1299,50 @@ extension MuznCore {
         return Verdict(level: worst, title: ["الطريق صافٍ", "امشِ بحذر", "الأفضل تأجيل السفر"][worst],
                        why: notes.isEmpty ? "لا مطر ولا رياح قوية على ينبع والمدينة ومنتصف الطريق الآن." : notes.joined(separator: " · "))
     }
+
+    // MARK: Muzn 3.5: a sky for every hour, swiping between places, quiet hours
+
+    /// "dawn", "day", "sunset" or "night", from whether the sun is up an hour before, now and an hour later.
+    static func skyPhase(prev: Bool, now: Bool, next: Bool) -> String {
+        if now { return !prev ? "dawn" : !next ? "sunset" : "day" }
+        return next ? "dawn" : prev ? "sunset" : "night"
+    }
+
+    /// Page background, top to bottom. `scene` as in `skyScene`; `dark` when the app shows light text.
+    static func skyColors(phase: String, scene: String, dark: Bool) -> [UInt32] {
+        if scene == "clear" || scene == "cloud" {
+            if phase == "dawn" { return dark ? [0x14204A, 0x4A2F5E, 0x5C3226] : [0xFBD9B8, 0xFBE8D3, 0xDCEFF8] }
+            if phase == "sunset" { return dark ? [0x1B1E4B, 0x5A2D4E, 0x6A3A24] : [0xF6C9A4, 0xF8DCC6, 0xE3DDF0] }
+        }
+        let day = phase != "night"
+        if dark {
+            switch scene {
+            case "rain": return day ? [0x0E2236, 0x17344E, 0x1F4460] : [0x050B1A, 0x0B1A33, 0x10233F]
+            case "dust": return day ? [0x3A2813, 0x4A3318, 0x35260F] : [0x1A120A, 0x2B1D10, 0x1A130C]
+            case "snow": return day ? [0x1E3A52, 0x264660, 0x223E55] : [0x0C1626, 0x16263D, 0x1C3049]
+            case "cloud": return day ? [0x15293D, 0x1D3B54, 0x25465F] : [0x080D1C, 0x121A2E, 0x1A2540]
+            default: return day ? [0x0A2B4D, 0x10406B, 0x1A4E75] : [0x050818, 0x0C1636, 0x141B45]
+            }
+        }
+        switch scene {
+            case "rain": return day ? [0xC9D6E2, 0xDCE5EC, 0xEDF1F4] : [0xC8D1E0, 0xD3DAE6, 0xE6EAF0]
+            case "dust": return day ? [0xE9D3AE, 0xF2E3C8, 0xF7EEDD] : [0xE2D0B2, 0xE8D9C0, 0xF1E8D9]
+            case "snow": return day ? [0xDCE8F2, 0xEAF2F8, 0xF7FAFC] : [0xCBD6E6, 0xDDE5F0, 0xECF0F6]
+            case "cloud": return day ? [0xCFDDE9, 0xE1EAF1, 0xF1F5F8] : [0xCCD3E4, 0xD6DCEA, 0xE8EBF3]
+            default: return day ? [0xA9D3F2, 0xCFE7F8, 0xF0F7FC] : [0xCDD3EA, 0xD8DDEF, 0xEBEBF6]
+        }
+    }
+
+    /// The place to show after a sideways swipe of `dx` points (right is positive), or nil to stay.
+    /// In Arabic the next place is on the left, so dragging right brings it in.
+    static func swipeTarget(index: Int, count: Int, dx: Double, dy: Double) -> Int? {
+        guard abs(dx) >= 70, abs(dx) > abs(dy) * 2 else { return nil }
+        let t = index + (dx > 0 ? 1 : -1)
+        return t >= 0 && t < count ? t : nil
+    }
+
+    /// Whether `hour` falls in the quiet hours; they may pass midnight. Equal ends mean none.
+    static func inQuiet(hour: Int, from: Int, to: Int) -> Bool {
+        from == to ? false : from < to ? (hour >= from && hour < to) : (hour >= from || hour < to)
+    }
 }

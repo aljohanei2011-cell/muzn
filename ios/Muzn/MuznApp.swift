@@ -26,7 +26,7 @@ struct MuznApp: App {
                 .environmentObject(store)
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.locale, Locale(identifier: store.settings.westernDigits ? "ar-u-nu-latn" : "ar"))
-                .tint(Theme.accent)
+                .tint(Theme.tint)
                 .preferredColorScheme(store.settings.appearance == "light" ? .light : store.settings.appearance == "dark" ? .dark : nil)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .task {
@@ -63,7 +63,7 @@ struct RootView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             TabBar(tab: $tab)
         }
-        .background(NightBackground())
+        .background(SkyBackground())
     }
 }
 

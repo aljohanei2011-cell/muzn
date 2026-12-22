@@ -8,7 +8,7 @@ extension UIColor {
     }
 }
 
-/// Muzn's colours: light cards on a soft grey ground, one dark hero card, indigo accent, rain blue.
+/// Muzn's colours: light cards on a soft grey ground, one dark hero card, sky-blue accent, rain blue.
 /// Every colour has a dark-mode twin.
 enum Theme {
     static func dyn(_ light: UInt32, _ dark: UInt32) -> Color {
@@ -17,20 +17,23 @@ enum Theme {
     static func fixed(_ hex: UInt32) -> Color { Color(UIColor(hex: hex)) }
 
     static let bg = dyn(0xF6E8D8, 0x070D1F)
-    static let card = Color(red: 0.10, green: 0.22, blue: 0.42).opacity(0.30)
+    static let card = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.10, green: 0.22, blue: 0.42, alpha: 0.30)
+                                                                      : UIColor(white: 1, alpha: 0.62) })
     static let card2 = dyn(0xFFFFFF, 0xFFFFFF).opacity(0.35)
     static let line = dyn(0xC9B79C, 0x33506E)
     static let text = dyn(0x1D2A3A, 0xF2F4F8)
     static let text2 = dyn(0x3D4E63, 0xA7C4DE)
     static let hero = fixed(0x0B1B33)
     static let heroText2 = fixed(0xA7ADBC)
-    static let accent = fixed(0x5146E5)
-    static let accentText = dyn(0x3B34B8, 0xA5A0FF)
-    static let accentSoft = dyn(0xE4E0FF, 0x2A2660)
+    static let accent = fixed(0x1B74C4)
+    static let accentText = dyn(0x0F5F9E, 0x8CCBFF)
+    static let accentSoft = dyn(0xDCEBFA, 0x16375C)
+    /// Controls (switches, links) on dark or light pages.
+    static let tint = dyn(0x1B74C4, 0x4FA8EE)
     static let rain = dyn(0x0F5F85, 0x7CC9E8)
     static let rainDeep = dyn(0x0C5478, 0x7CC9E8)
     static let rainSoft = dyn(0xDCEFF8, 0x16324A)
-    static let cyan = dyn(0x0F5F85, 0x4FB3DC)
+    static let cyan = dyn(0x0C4F70, 0x74CBEE)
     static let amber = dyn(0x8A5A00, 0xF5B53D)
     static let gold = dyn(0x7A5A08, 0xE8C46A)
     static let dust = dyn(0x8A5A10, 0xC2852B)

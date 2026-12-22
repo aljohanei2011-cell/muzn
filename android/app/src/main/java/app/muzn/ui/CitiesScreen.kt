@@ -1,6 +1,7 @@
 package app.muzn.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,26 +49,30 @@ import kotlin.math.roundToInt
 
 /** "مدني": saved places with their temperature now and the next day's curve; search to add more. */
 @Composable
-fun CitiesScreen(onOpen: () -> Unit, onLocate: () -> Unit) {
+fun CitiesScreen(onOpen: () -> Unit, onSettings: () -> Unit, onLocate: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf(emptyList<Place>()) }
     var filter by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { Store.refreshBriefs() }
+    LaunchedEffect(Unit) {
+        // Again if the service was busy.
+        repeat(4) { Store.refreshBriefs(); delay(15_000); if (Store.briefs.isNotEmpty()) return@LaunchedEffect }
+    }
     LaunchedEffect(query) { delay(350); results = Api.search(query) }
     val all = Store.allPlaces
-    val shown = when (filter) {
+    val shown = when (if (all.size >= 4) filter else 0) {
         1 -> all.filter { Store.briefs[it.id]?.rainSoon == true }
         2 -> all.sortedByDescending { Store.briefs[it.id]?.temp ?: -99.0 }
         3 -> all.sortedBy { Store.briefs[it.id]?.temp ?: 99.0 }
         else -> all
     }
-    LazyColumn(Modifier.fillMaxSize().background(T.bg).statusBarsPadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 12.dp, 16.dp, 110.dp),
+    LazyColumn(Modifier.fillMaxSize().skyPage().statusBarsPadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 12.dp, 16.dp, 110.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Txt("مدني", 28, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Box(Modifier.size(44.dp).clip(CircleShape).background(T.hero).clickable(role = Role.Button, onClick = onLocate).semantics { contentDescription = "استخدم موقعي" },
-                    contentAlignment = Alignment.Center) { Icon(Ico.locate, null, Modifier.size(20.dp), tint = androidx.compose.ui.graphics.Color.White) }
+                IconCircle(Ico.locate, if (Store.gps == null) "استخدم موقعي الحالي" else "تحديث موقعي", onLocate)
+                Box(Modifier.width(10.dp))
+                IconCircle(Ico.gear, "الإعدادات", onSettings)
             }
         }
         item {
@@ -90,8 +95,9 @@ fun CitiesScreen(onOpen: () -> Unit, onLocate: () -> Unit) {
                 }
             }
         } else {
-            item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Segmented(listOf("الكل", "فيها مطر", "الأحرّ", "الأبرد"), filter) { filter = it } } }
+            if (all.size >= 4) item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Segmented(listOf("الكل", "فيها مطر", "الأحرّ", "الأبرد"), filter) { filter = it } } }
             items(shown, key = { it.id }) { p -> CityRow(p, onOpen) }
+            if (shown.isEmpty()) item { Txt("لا مطر متوقع في مدنك خلال ٦ ساعات.", 14, T.text2) }
         }
     }
 }
@@ -100,14 +106,21 @@ fun CitiesScreen(onOpen: () -> Unit, onLocate: () -> Unit) {
 private fun CityRow(p: Place, onOpen: () -> Unit) {
     val b = Store.briefs[p.id]
     val sel = p.id == Store.selected.id
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (sel) T.accentSoft else T.card)
+    val now = System.currentTimeMillis()
+    val warned = Store.allWarnings.any { it.expires > now && it.covers(p.lat, p.lon) }
+    val shape = RoundedCornerShape(20.dp)
+    Row(Modifier.fillMaxWidth().clip(shape).background(T.card).then(if (sel) Modifier.border(1.5.dp, T.cyan, shape) else Modifier)
         .clickable(role = Role.Button) { Store.select(p); onOpen() }.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.size(42.dp).clip(CircleShape).background(T.card2), contentAlignment = Alignment.Center) { WxGlyph(b?.code ?: 3, b?.isDay ?: true, 30.dp) }
         Column(Modifier.weight(1f)) {
-            Txt((if (p.isGps) "◉ " else "") + p.name, 15, weight = FontWeight.SemiBold, maxLines = 1)
-            Txt(if (b == null) "…" else (if (b.rainSoon) "مطر خلال ٦ ساعات · " else "") + "العظمى اليوم ${Fmt.t(b.tMax)}", 12, if (b?.rainSoon == true) T.rainDeep else T.text2, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Txt((if (p.isGps) "◉ " else "") + p.name, 15, weight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                if (sel) Icon(Ico.check, "المختارة", Modifier.size(15.dp), tint = T.accentText)
+                if (warned) Icon(Ico.warn, "عليها إنذار رسمي", Modifier.size(16.dp), tint = T.orange)
+            }
+            Txt(if (b == null) "…" else (if (b.rainSoon) "مطر خلال ٦ ساعات · " else "") + "العظمى ${Fmt.t(b.tMax)} · الصغرى ${Fmt.t(b.tMin)}", 12, if (b?.rainSoon == true) T.rainDeep else T.text2, maxLines = 1)
         }
-        if (b != null && b.next.size > 2) Ltr { Sparkline(b.next, if (b.rainSoon) T.cyan else T.accent, Modifier.width(52.dp).height(22.dp)) }
+        if (b != null && b.next.size > 2) Ltr { Sparkline(b.next, T.cyan, Modifier.width(52.dp).height(22.dp)) }
         Column(horizontalAlignment = Alignment.End) {
             Txt(b?.let { Fmt.t(it.temp) } ?: "—", 18, weight = FontWeight.SemiBold)
             b?.yMax?.let { y ->

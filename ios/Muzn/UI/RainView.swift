@@ -27,7 +27,7 @@ struct RainView: View {
         }
         .scrollIndicators(.hidden)
         .refreshable { await store.refresh(force: true) }
-        .background(NightBackground())
+        .background(SkyBackground())
     }
 
     private func quarters(_ f: Forecast) -> [(Date, Double)] {

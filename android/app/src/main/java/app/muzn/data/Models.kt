@@ -93,7 +93,7 @@ data class ModelRun(val id: String, val name: String, val org: String, val times
     val start: Long? get() { val p = v("precip"); return times.indices.firstOrNull { (p.getOrNull(it) ?: 0.0) >= 0.2 }?.let { times[it] } }
 }
 
-data class Brief(val temp: Double, val code: Int, val isDay: Boolean, val next: List<Double>, val rainSoon: Boolean, val tMax: Double, val yMax: Double?)
+data class Brief(val temp: Double, val code: Int, val isDay: Boolean, val next: List<Double>, val rainSoon: Boolean, val tMax: Double, val yMax: Double?, val tMin: Double)
 
 /** JSON helpers for Open-Meteo's parallel arrays. */
 fun JSONObject.nums(k: String): List<Double?> {

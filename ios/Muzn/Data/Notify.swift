@@ -7,7 +7,27 @@ import UserNotifications
 enum Notify {
     static let task = "app.muzn.refresh"
 
+    /// Shows alerts as banners while the app is open too.
+    private final class Presenter: NSObject, UNUserNotificationCenterDelegate {
+        func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
+    }
+    private static let presenter = Presenter()
+
+    /// «جرّب التنبيه»: false when the phone does not allow Muzn's notifications.
+    static func test() async -> Bool {
+        guard await requestPermission() else { return false }
+        let c = UNMutableNotificationContent()
+        c.title = "تنبيه تجريبي من مُزن"
+        c.body = "التنبيهات تصل إلى هذا الجوال."
+        c.sound = .default
+        do {
+            try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "test", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false)))
+            return true
+        } catch { return false }
+    }
+
     static func register() {
+        UNUserNotificationCenter.current().delegate = presenter
         BGTaskScheduler.shared.register(forTaskWithIdentifier: task, using: nil) { t in
             guard let t = t as? BGAppRefreshTask else { return }
             handle(t)
@@ -69,7 +89,7 @@ enum Notify {
                         await scheduleEvening(fc, e, s, place: p)
                     }
                 }
-                if s.alerts && s.modelAlerts { await modelAlert(p) }
+                if s.alerts && s.modelAlerts && !s.isQuiet() { await modelAlert(p) }
             }
             await checkAppointments(s, force: true)
             t.setTaskCompleted(success: true)
@@ -99,7 +119,9 @@ enum Notify {
             list.append(MuznCore.Alert(key: "flash-" + String(Int(now / 3600)), title: "برق قريب",
                                        body: "رُصد برق على بعد نحو \(Int(km.rounded())) كم منك (القمر الصناعي MTG)."))
         }
-        for a in list where sent[prefix + a.key] == nil {
+        // Kept for after the quiet hours if still true then; a red warning always goes out.
+        let quiet = s.isQuiet()
+        for a in list where !quiet && sent[prefix + a.key] == nil {
             let c = UNMutableNotificationContent()
             c.title = a.title + " · " + place.name
             c.body = a.body
@@ -109,7 +131,7 @@ enum Notify {
         }
         // Official warnings for this place.
         if s.warnings {
-            for w in e.warnings ?? [] where sent["warn-" + w.id] == nil {
+            for w in e.warnings ?? [] where sent["warn-" + w.id] == nil && (!quiet || w.level >= 3) {
                 let c = UNMutableNotificationContent()
                 c.title = "إنذار " + ["", "أصفر", "برتقالي", "أحمر"][max(1, min(3, w.level))] + ": " + w.event
                 c.body = (w.area.isEmpty ? place.name : w.area) + " · حتى " + Fmt.dev.weekday(w.expires) + " " + Fmt.dev.clock(w.expires) + " · المركز الوطني للأرصاد"
@@ -119,7 +141,7 @@ enum Notify {
             }
         }
         // A thunderstorm cell seen by satellite and heading here.
-        if s.stormAlerts, let st = (e.storms ?? []).filter({ ($0.minutes ?? 999) <= 120 }).min(by: { ($0.minutes ?? 0) < ($1.minutes ?? 0) }) {
+        if s.stormAlerts, !quiet, let st = (e.storms ?? []).filter({ ($0.minutes ?? 999) <= 120 }).min(by: { ($0.minutes ?? 0) < ($1.minutes ?? 0) }) {
             let key = prefix + "storm-" + String(Int(now / 7200))
             if sent[key] == nil {
                 let c = UNMutableNotificationContent()
@@ -190,7 +212,7 @@ enum Notify {
     static func checkAppointments(_ s: Settings, force: Bool = false) async {
         var list = Appointments.load()
         let now = Date()
-        guard !list.isEmpty else { return }
+        guard !list.isEmpty, !s.isQuiet() else { return }
         let ud = UserDefaults.standard
         if !force, now.timeIntervalSince1970 - ud.double(forKey: "apptCheck") < 20 * 60 { return }
         ud.set(now.timeIntervalSince1970, forKey: "apptCheck")
@@ -231,7 +253,7 @@ enum Notify {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ["rain-1h", "prayer-next"])
         guard s.alerts else { return }
-        if s.rain, let spell = Read.spell(f), spell.startMin > 65 {
+        if s.rain, let spell = Read.spell(f), spell.startMin > 65, !s.isQuiet(at: Date().addingTimeInterval(Double(spell.startMin - 60) * 60)) {
             let fire = Date().addingTimeInterval(Double(spell.startMin - 60) * 60)
             let c = UNMutableNotificationContent()
             c.title = "مطر بعد ساعة · " + place.name
@@ -240,6 +262,7 @@ enum Notify {
             let trig = UNTimeIntervalNotificationTrigger(timeInterval: max(60, fire.timeIntervalSinceNow), repeats: false)
             try? await center.add(UNNotificationRequest(identifier: "rain-1h", content: c, trigger: trig))
         }
+        guard s.prayer else { return }
         let now = Date()
         for offset in [0, 1] {
             let day = Calendar.current.date(byAdding: .day, value: offset, to: now) ?? now

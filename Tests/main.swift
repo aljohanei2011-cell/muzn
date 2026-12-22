@@ -219,3 +219,25 @@ check(M.roadVerdict(names: yanbu, precip: [0, 0, nil], gust: [10, 10, 10], visib
 check(M.roadVerdict(names: yanbu, precip: [0, 3, 0], gust: [10, 10, 45], visibility: [nil, 9000, 9000])! == M.Verdict(level: 2, title: "الأفضل تأجيل السفر", why: "منتصف الطريق مطر · المدينة رياح قوية"), "Road verdict")
 check(M.airLabel(15) == "جيدة" && M.airLabel(130) == "بالغة السوء", "Air label")
 print("Muzn 3.4 tests passed")
+
+// Muzn 3.5
+check(M.skyPhase(prev: true, now: true, next: true) == "day" && M.skyPhase(prev: true, now: true, next: false) == "sunset" && M.skyPhase(prev: true, now: false, next: false) == "sunset", "Sky phase day")
+check(M.skyPhase(prev: false, now: false, next: true) == "dawn" && M.skyPhase(prev: false, now: false, next: false) == "night", "Sky phase night")
+/// WCAG contrast between two colours.
+func contrast(_ a: UInt32, _ b: UInt32) -> Double {
+    func lum(_ c: UInt32) -> Double {
+        let v = [16, 8, 0].map { s -> Double in let x = Double((c >> UInt32(s)) & 0xFF) / 255; return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]
+    }
+    let x = lum(a), y = lum(b)
+    return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+}
+for phase in ["dawn", "day", "sunset", "night"] {
+    for scene in ["clear", "cloud", "rain", "snow", "dust"] {
+        for c in M.skyColors(phase: phase, scene: scene, dark: true) { check(contrast(c, 0xF2F4F8) >= 7 && contrast(c, 0xA7C4DE) >= 4.5, "Light text on \(phase) \(scene)") }
+        for c in M.skyColors(phase: phase, scene: scene, dark: false) { check(contrast(c, 0x1D2A3A) >= 7 && contrast(c, 0x3D4E63) >= 4.5, "Dark text on \(phase) \(scene)") }
+    }
+}
+check(M.swipeTarget(index: 0, count: 3, dx: 90, dy: 5) == 1 && M.swipeTarget(index: 0, count: 3, dx: -90, dy: 5) == nil && M.swipeTarget(index: 1, count: 3, dx: -90, dy: 60) == nil, "Swipe")
+check(M.inQuiet(hour: 2, from: 23, to: 6) && M.inQuiet(hour: 23, from: 23, to: 6) && !M.inQuiet(hour: 6, from: 23, to: 6) && !M.inQuiet(hour: 12, from: 23, to: 6) && !M.inQuiet(hour: 3, from: 5, to: 5), "Quiet hours")
+print("Muzn 3.5 tests passed")

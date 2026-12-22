@@ -103,20 +103,23 @@ object Alerts {
                 e.lightningKm?.takeIf { it <= s.lightningAlertKm }?.let { km ->
                     list += MuznCore.Alert("flash-" + (now / 3_600_000), "برق قريب", "رُصد برق على بعد نحو ${km.roundToInt()} كم منك (القمر الصناعي MTG).")
                 }
-                for (a in list) {
+                // Kept for after the quiet hours if still true then; a red warning always goes out.
+                val quiet = s.isQuiet(now)
+                if (!quiet) for (a in list) {
                     val k = prefix + a.key
                     if (keep.has(k)) continue
                     post(ctx, k.hashCode(), a.title + " · " + p.name, a.body); keep.put(k, now)
                 }
                 // Official warnings for this place.
                 if (s.warnings) for (w in e.warnings) {
+                    if (quiet && w.level < 3) continue
                     val k = "warn-" + w.id
                     if (keep.has(k)) continue
                     post(ctx, k.hashCode(), "إنذار ${w.levelName}: ${w.event}", (w.area.ifEmpty { p.name }) + " · حتى " + app.muzn.data.DevFmt.weekday(w.expires) + " " + app.muzn.data.DevFmt.clock(w.expires) + " · المركز الوطني للأرصاد")
                     keep.put(k, now)
                 }
                 // A thunderstorm cell seen by satellite and heading here.
-                if (s.stormAlerts) e.storms.filter { (it.minutes ?: 999) <= 120 }.minByOrNull { it.minutes ?: 0 }?.let { st ->
+                if (s.stormAlerts && !quiet) e.storms.filter { (it.minutes ?: 999) <= 120 }.minByOrNull { it.minutes ?: 0 }?.let { st ->
                     val k = prefix + "storm-" + (now / 7_200_000)
                     if (!keep.has(k)) {
                         val m = st.minutes ?: 0
@@ -147,9 +150,9 @@ object Alerts {
                     }
                 }
             }
-            if (s.alerts && s.modelAlerts) modelAlert(ctx, prefs, p, now)
+            if (s.alerts && s.modelAlerts && !s.isQuiet(now)) modelAlert(ctx, prefs, p, now)
         }
-        checkAppointments(ctx, prefs, s, now)
+        if (!s.isQuiet(now)) checkAppointments(ctx, prefs, s, now)
         prefs.edit().putString("sent", keep.toString()).apply()
     }
 
