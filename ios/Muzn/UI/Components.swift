@@ -199,8 +199,11 @@ struct TabBar: View {
             }
         }
         .padding(6)
-        .background(Theme.card, in: Capsule())
-        .shadow(color: .black.opacity(0.12), radius: 12, y: 6)
+        // 3.5: solid enough that the cards passing under it do not mix with the icons.
+        .background(Theme.dyn(0xFFFFFF, 0x0D1B33).opacity(0.90), in: Capsule())
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().stroke(Theme.dyn(0xC9B79C, 0xFFFFFF).opacity(0.22), lineWidth: 1))
+        .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
         .padding(.bottom, 6)
     }
 }
