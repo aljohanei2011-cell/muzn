@@ -24,7 +24,7 @@ struct RainWindCard: View {
                 .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 6)) { _ in AxisValueLabel(format: .dateTime.hour()) } }
                 .chartYAxis { AxisMarks(position: .leading) }
                 .frame(height: 90)
-                .environment(\.layoutDirection, .leftToRight)
+                .environment(\.layoutDirection, .leftToRight).environment(\.timeZone, Zone.place)
                 .accessibilityLabel("المطر خلال ٢٤ ساعة، المجموع \(String(format: "%.1f", hs.reduce(0) { $0 + $1.precip })) مم")
             } else {
                 Text("لا مطر متوقع خلال ٢٤ ساعة.").mFont(13).foregroundStyle(.white.opacity(0.8))
@@ -46,7 +46,7 @@ struct RainWindCard: View {
             .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 6)) { _ in AxisValueLabel(format: .dateTime.hour()) } }
             .chartYAxis { AxisMarks(position: .leading) }
             .frame(height: 90)
-            .environment(\.layoutDirection, .leftToRight)
+            .environment(\.layoutDirection, .leftToRight).environment(\.timeZone, Zone.place)
             .accessibilityLabel("الرياح حتى \(Int((hs.map(\.wind).max() ?? 0).rounded())) والهبات حتى \(Int((hs.map(\.gust).max() ?? 0).rounded())) كم/س")
         }
         .darkCard()

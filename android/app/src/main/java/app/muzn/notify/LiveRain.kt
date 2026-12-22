@@ -51,9 +51,9 @@ object LiveRain {
         val end = sp.durationMin?.let { start + it * 60_000L }
         val kind = WxCore.rainKind(sp.peakMMh, true)
         val target = if (raining) end else start
-        val title = (if (raining) "$kind الآن" else "$kind عند ${Fmt.clock(start)}") + " · " + p.name
+        val title = (if (raining) "$kind الآن" else "$kind عند ${app.muzn.data.DevFmt.clock(start)}") + " · " + p.name
         val body = when {
-            raining && end != null -> "يتوقف نحو ${Fmt.clock(end)}"
+            raining && end != null -> "يتوقف نحو ${app.muzn.data.DevFmt.clock(end)}"
             raining -> "يستمر أكثر من ساعتين"
             sp.durationMin != null -> "يستمر ${WxCore.span(sp.durationMin, true)} · ذروته ${String.format(java.util.Locale.US, "%.1f", sp.peakMMh)} مم/س"
             else -> "ذروته ${String.format(java.util.Locale.US, "%.1f", sp.peakMMh)} مم/س"

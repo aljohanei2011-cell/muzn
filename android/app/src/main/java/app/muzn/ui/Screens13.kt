@@ -280,7 +280,7 @@ private fun startDate(choice: Int): Long {
     return when (choice) {
         1 -> now + 3_600_000
         2 -> now + 3 * 3_600_000
-        3 -> Time.cal(now).apply { add(Calendar.DAY_OF_YEAR, 1); set(Calendar.HOUR_OF_DAY, 6); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
+        3 -> app.muzn.data.DevTime.cal(now).apply { add(Calendar.DAY_OF_YEAR, 1); set(Calendar.HOUR_OF_DAY, 6); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
         else -> now
     }
 }
@@ -408,7 +408,7 @@ fun RoadScreen(onClose: () -> Unit) {
                                 Txt(if (p.km < 1) "الانطلاق" else "الكيلو ${p.km.roundToInt()}", 13, weight = FontWeight.SemiBold)
                                 Txt(if (p.reasons.isEmpty()) "لا تقلبات متوقعة" else p.reasons.joinToString(" · "), 11, if (p.level >= 2) levelColor(p.level) else T.text2)
                             }
-                            Column(horizontalAlignment = Alignment.End) { Txt(Fmt.clock(p.eta), 13); Txt(Fmt.t(p.temp), 11, T.text2) }
+                            Column(horizontalAlignment = Alignment.End) { Txt(app.muzn.data.DevFmt.clock(p.eta), 13); Txt(Fmt.t(p.temp), 11, T.text2) }
                         }
                         if (i < points.size - 1) HorizontalDivider(color = T.card2)
                     }
@@ -470,14 +470,14 @@ fun AppointmentsScreen(onClose: () -> Unit, askNotify: ((Boolean) -> Unit) -> Un
             }
             Txt("اليوم", 12, T.text2)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                (0..6).forEach { i -> PlaceChip(Fmt.weekday(System.currentTimeMillis() + i * 86_400_000L), i == dayOffset) { dayOffset = i } }
+                (0..6).forEach { i -> PlaceChip(app.muzn.data.DevFmt.weekday(System.currentTimeMillis() + i * 86_400_000L), i == dayOffset) { dayOffset = i } }
             }
-            Stepper2("الساعة " + Fmt.clock(Time.cal(System.currentTimeMillis()).apply { set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, minute) }.timeInMillis),
+            Stepper2("الساعة " + app.muzn.data.DevFmt.clock(app.muzn.data.DevTime.cal(System.currentTimeMillis()).apply { set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, minute) }.timeInMillis),
                 { hour = (hour + 23) % 24 }, { hour = (hour + 1) % 24 })
             Stepper2("الدقائق ${String.format(Locale.US, "%02d", minute)}", { minute = (minute + 45) % 60 }, { minute = (minute + 15) % 60 })
             Txt("حفظ", 15, Color.White, FontWeight.SemiBold, Modifier.fillMaxWidth().clip(CircleShape).background(T.accent).clickable(role = Role.Button) {
                 val p = Store.allPlaces.firstOrNull { it.id == placeId } ?: Store.selected
-                val at = Time.cal(System.currentTimeMillis()).apply {
+                val at = app.muzn.data.DevTime.cal(System.currentTimeMillis()).apply {
                     add(Calendar.DAY_OF_YEAR, dayOffset); set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, minute); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
                 }.timeInMillis.coerceAtLeast(System.currentTimeMillis() + 30 * 60_000L)
                 Appointments.add(prefs, Appointment(UUID.randomUUID().toString(), title.ifBlank { "موعد" }, p.name, p.lat, p.lon, at, null))
@@ -491,7 +491,7 @@ fun AppointmentsScreen(onClose: () -> Unit, askNotify: ((Boolean) -> Unit) -> Un
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Txt(a.title, 16, weight = FontWeight.SemiBold)
-                        Txt(Fmt.weekday(a.date) + " " + Fmt.clock(a.date) + " · " + a.placeName, 12, T.text2)
+                        Txt(app.muzn.data.DevFmt.weekday(a.date) + " " + app.muzn.data.DevFmt.clock(a.date) + " · " + a.placeName, 12, T.text2)
                     }
                     Icon(Ico.trash, "حذف", Modifier.size(22.dp).clickable(role = Role.Button) { Appointments.remove(prefs, a.id); list = Appointments.load(prefs) }, tint = T.text2)
                 }

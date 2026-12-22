@@ -42,9 +42,21 @@ import kotlin.math.roundToInt
 
 fun warnColor(level: Int) = if (level >= 3) Color(0xFFE5484D) else if (level == 2) Color(0xFFF08A1F) else Color(0xFFE8B500)
 
+/** 3.4: the feed could not be read: say so instead of looking like "no warnings". */
 @Composable
-fun WarningsCard(warnings: List<Warning>) {
-    val w = warnings.firstOrNull() ?: return
+private fun WarningsUnknown() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Card(Modifier.clickable(role = Role.Button) {
+        runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.ncm.gov.sa/"))) }
+    }) {
+        Txt("تعذّر التحقق من الإنذارات الرسمية", 14, weight = FontWeight.SemiBold)
+        Txt("قد يوجد إنذار لم يصلنا. افتح موقع المركز الوطني للأرصاد.", 12, T.text2)
+    }
+}
+
+@Composable
+fun WarningsCard(warnings: List<Warning>, unknown: Boolean = false) {
+    val w = warnings.firstOrNull() ?: run { if (unknown) WarningsUnknown(); return }
     var open by remember { mutableStateOf(false) }
     val c = warnColor(w.level)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.copy(alpha = 0.14f)).border(1.dp, c.copy(alpha = 0.5f), RoundedCornerShape(20.dp))

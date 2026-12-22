@@ -205,3 +205,17 @@ check(M.highlights([], dust: 0, warning: nil).isEmpty && M.hourName(0) == "من�
 check(Set(M.hiddenForInterests(["barr", "prayer"])) == Set(["sea", "tide", "yanbuSea", "garden", "solar", "tools", "roadYM", "confidence", "odds", "weeks", "station", "facts", "models", "season"]), "Interests")
 check(M.hiddenForInterests(Set(M.interestCards.map { $0.key })).isEmpty, "All interests hide nothing")
 print("Muzn 3.3 tests passed")
+
+// Muzn 3.4
+check(M.retryDelayMs(status: 503, attempt: 0) == 800 && M.retryDelayMs(status: 0, attempt: 1) == 2500 && M.retryDelayMs(status: 0, attempt: 2) == nil, "Retry server errors")
+check(M.retryDelayMs(status: 404, attempt: 0) == nil && M.retryDelayMs(status: 429, attempt: 0) == 4000 && M.retryDelayMs(status: 429, attempt: 1) == nil, "Retry limits")
+check(M.radarFrames(costs: Array(repeating: 16, count: 12), remaining: 90) == 5 && M.radarFrames(costs: Array(repeating: 0, count: 12), remaining: 0) == 12, "Radar budget")
+check(M.radarFrames(costs: [16, 16], remaining: 0) == 1 && M.radarFrames(costs: [], remaining: 90) == 0, "Radar newest frame")
+check(M.inKingdom(24.7, 46.7) && !M.inKingdom(41, 29), "Kingdom")
+check(M.barrVerdict(prob: 0, gust: 10, temp: 25, dust: 0, warningLevel: 0, wadiLevel: 0, storm: false) == M.Verdict(level: 0, title: "البر مناسب اليوم", why: "لا شيء يمنع خلال ١٢ ساعة"), "Barr fine")
+check(M.barrVerdict(prob: 0, gust: 10, temp: 25, dust: 0, warningLevel: 3, wadiLevel: 1, storm: false) == M.Verdict(level: 2, title: "لا تطلع للبر اليوم", why: "إنذار رسمي، جريان أودية محتمل"), "Barr warned")
+let yanbu = ["ينبع", "منتصف الطريق", "المدينة"]
+check(M.roadVerdict(names: yanbu, precip: [0, 0, nil], gust: [10, 10, 10], visibility: [nil, nil, nil]) == nil, "Road missing point")
+check(M.roadVerdict(names: yanbu, precip: [0, 3, 0], gust: [10, 10, 45], visibility: [nil, 9000, 9000])! == M.Verdict(level: 2, title: "الأفضل تأجيل السفر", why: "منتصف الطريق مطر · المدينة رياح قوية"), "Road verdict")
+check(M.airLabel(15) == "جيدة" && M.airLabel(130) == "بالغة السوء", "Air label")
+print("Muzn 3.4 tests passed")

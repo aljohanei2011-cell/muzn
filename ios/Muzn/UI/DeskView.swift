@@ -43,8 +43,8 @@ struct DeskView: View {
         let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 28 * s)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 22 * s))
         layout {
             VStack(alignment: .leading, spacing: 10 * s) {
-                Text(Fmt.clock(now)).font(.system(size: 72 * s, weight: .thin)).foregroundStyle(.white).monospacedDigit()
-                Text(store.selected.name + " · " + Fmt.weekday(now)).font(.system(size: 16 * s)).foregroundStyle(Color(white: 0.65))
+                Text(Fmt.dev.clock(now)).font(.system(size: 72 * s, weight: .thin)).foregroundStyle(.white).monospacedDigit()
+                Text(store.selected.name + " · " + Fmt.dev.weekday(now)).font(.system(size: 16 * s)).foregroundStyle(Color(white: 0.65))
                 HStack(alignment: .center, spacing: 14 * s) {
                     WxGlyph(code: f.current.code, day: f.current.isDay, dusty: store.extra.dust(at: now) >= 2, size: 64 * s, onDark: true)
                     VStack(alignment: .leading, spacing: 2) {
@@ -53,7 +53,7 @@ struct DeskView: View {
                     }
                 }
                 Text(Read.now(f, dustLevel: store.extra.dust(at: now))).font(.system(size: 17 * s, weight: .medium)).foregroundStyle(Theme.cyan)
-                ForEach(store.extra.warnings ?? []) { w in
+                ForEach(store.extra.liveWarnings) { w in
                     Label("إنذار \(w.levelName): \(w.event)", systemImage: "exclamationmark.triangle.fill")
                         .font(.system(size: 15 * s, weight: .semibold)).foregroundStyle(w.color)
                 }

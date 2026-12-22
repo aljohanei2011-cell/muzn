@@ -68,11 +68,13 @@ struct Forecast: Codable {
     var quarters: [Quarter]
     var days: [Day]
     var fetchedAt: Date
+    /// 3.4: the place's own time zone (IANA name).
+    var tz: String? = nil
 
     var futureHours: [Hour] { let n = Date().addingTimeInterval(-3600); return hours.filter { $0.time >= n } }
-    var today: Day? { days.first { Calendar.current.isDateInToday($0.date) } }
-    var yesterday: Day? { days.first { Calendar.current.isDateInYesterday($0.date) } }
-    var futureDays: [Day] { let t = Calendar.current.startOfDay(for: Date()); return days.filter { $0.date >= t } }
+    var today: Day? { days.first { Zone.cal.isDateInToday($0.date) } }
+    var yesterday: Day? { days.first { Zone.cal.isDateInYesterday($0.date) } }
+    var futureDays: [Day] { let t = Zone.cal.startOfDay(for: Date()); return days.filter { $0.date >= t } }
 }
 
 struct DustHour: Codable, Hashable { var time: Date; var dust: Double }
@@ -131,6 +133,13 @@ struct Extras: Codable {
     var yanbuSea: SeaNow? = nil
     var yanbuWind: Double? = nil
     var roadYM: RoadStatus? = nil
+    // 3.4
+    /// The last request for official warnings failed or was incomplete.
+    var warningsFailed: Bool? = nil
+    var weeksAt: Date? = nil
+
+    /// Official warnings still in force (a saved one may have ended since).
+    var liveWarnings: [Warning] { let n = Date(); return (warnings ?? []).filter { $0.expires > n } }
 
     func dust(at t: Date) -> Int {
         guard let d = dust.min(by: { abs($0.time.timeIntervalSince(t)) < abs($1.time.timeIntervalSince(t)) }),
@@ -139,7 +148,7 @@ struct Extras: Codable {
     }
 
     func normal(for d: Date) -> MuznCore.NormalDay? {
-        let c = Calendar.current.dateComponents([.month, .day], from: d)
+        let c = Zone.cal.dateComponents([.month, .day], from: d)
         let doy = MuznCore.dayOfYear(month: c.month ?? 1, day: c.day ?? 1)
         return normals?[safe: doy - 1]
     }

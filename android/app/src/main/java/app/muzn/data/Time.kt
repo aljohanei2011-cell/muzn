@@ -2,50 +2,67 @@ package app.muzn.data
 
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-object Time {
-    fun cal(t: Long): Calendar = Calendar.getInstance().apply { timeInMillis = t }
+/** Days and hours on one clock. */
+open class Clock(private val z: () -> TimeZone) {
+    val zone: TimeZone get() = z()
+    fun cal(t: Long): Calendar = Calendar.getInstance(zone).apply { timeInMillis = t }
     fun startOfDay(t: Long): Long = cal(t).apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
     fun sameDay(a: Long, b: Long) = startOfDay(a) == startOfDay(b)
     fun dayDiff(t: Long): Int = ((startOfDay(t) - startOfDay(System.currentTimeMillis())) / 86_400_000.0).roundToInt()
     fun hourOf(t: Long) = cal(t).get(Calendar.HOUR_OF_DAY)
 }
 
-object Fmt {
-    fun t(v: Double) = "${v.roundToInt()}°"
+/** 3.4: the selected place's own clock, for the weather screens. */
+object Time : Clock({ Store.forecast?.zone ?: TimeZone.getDefault() }) {
+    val isAway: Boolean get() { val n = System.currentTimeMillis(); return zone.getOffset(n) != TimeZone.getDefault().getOffset(n) }
+}
 
-    /** Arabic, with Western digits (123) when the user chose them (1.5). */
-    val ar: Locale get() = if (Store.settings.westernDigits) Locale.forLanguageTag("ar-u-nu-latn") else Locale("ar")
-    private fun icu(cal: Boolean) = android.icu.util.ULocale("ar@" + (if (cal) "calendar=islamic-umalqura;" else "") + "numbers=" + (if (Store.settings.westernDigits) "latn" else "arab"))
+/** The phone's clock, for trips, appointments, notifications and the widget. */
+object DevTime : Clock({ TimeZone.getDefault() })
 
-    /** "١٤ جمادى الآخرة ١٤٤٨ هـ" (Umm al-Qura, the official Saudi calendar). */
-    fun hijri(t: Long): String = runCatching { android.icu.text.SimpleDateFormat("d MMMM y", icu(true)).format(java.util.Date(t)) + " هـ" }.getOrDefault("")
-
-    /** "١٥ جمادى الآخرة" for the 10-day list. */
-    fun hijriShort(t: Long): String = runCatching { android.icu.text.SimpleDateFormat("d MMMM", icu(true)).format(java.util.Date(t)) }.getOrDefault("")
-
-    /** "الثلاثاء ٢٤ نوفمبر". */
-    fun longDate(t: Long): String = runCatching { android.icu.text.SimpleDateFormat("EEEE d MMMM", icu(false)).format(java.util.Date(t)) }.getOrDefault("")
-
+open class ClockFmt(private val time: Clock) {
     fun hour(t: Long): String {
-        val h = Time.hourOf(t); val h12 = if (h % 12 == 0) 12 else h % 12
+        val h = time.hourOf(t); val h12 = if (h % 12 == 0) 12 else h % 12
         return "$h12 ${if (h < 12) "ص" else "م"}"
     }
 
     fun clock(t: Long): String {
-        val c = Time.cal(t); val h = c.get(Calendar.HOUR_OF_DAY); val m = c.get(Calendar.MINUTE)
+        val c = time.cal(t); val h = c.get(Calendar.HOUR_OF_DAY); val m = c.get(Calendar.MINUTE)
         val h12 = if (h % 12 == 0) 12 else h % 12
         return String.format(Locale.US, "%d:%02d", h12, m) + if (h < 12) " ص" else " م"
     }
 
     private val days = listOf("الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
 
-    fun weekday(t: Long): String = when (Time.dayDiff(t)) {
+    fun weekday(t: Long): String = when (time.dayDiff(t)) {
         0 -> "اليوم"; 1 -> "غداً"; -1 -> "أمس"
-        else -> days[Time.cal(t).get(Calendar.DAY_OF_WEEK) - 1]
+        else -> days[time.cal(t).get(Calendar.DAY_OF_WEEK) - 1]
     }
+}
+
+object DevFmt : ClockFmt(DevTime)
+
+object Fmt : ClockFmt(Time) {
+    fun t(v: Double) = "${v.roundToInt()}°"
+
+    /** Arabic, with Western digits (123) when the user chose them (1.5). */
+    val ar: Locale get() = if (Store.settings.westernDigits) Locale.forLanguageTag("ar-u-nu-latn") else Locale("ar")
+    private fun icu(cal: Boolean) = android.icu.util.ULocale("ar@" + (if (cal) "calendar=islamic-umalqura;" else "") + "numbers=" + (if (Store.settings.westernDigits) "latn" else "arab"))
+
+    private fun icuFormat(p: String, hijri: Boolean) = android.icu.text.SimpleDateFormat(p, icu(hijri)).apply { timeZone = android.icu.util.TimeZone.getTimeZone(Time.zone.id) }
+
+    /** "١٤ جمادى الآخرة ١٤٤٨ هـ" (Umm al-Qura, the official Saudi calendar). */
+    fun hijri(t: Long): String = runCatching { icuFormat("d MMMM y", true).format(java.util.Date(t)) + " هـ" }.getOrDefault("")
+
+    /** "١٥ جمادى الآخرة" for the 10-day list. */
+    fun hijriShort(t: Long): String = runCatching { icuFormat("d MMMM", true).format(java.util.Date(t)) }.getOrDefault("")
+
+    /** "الثلاثاء ٢٤ نوفمبر". */
+    fun longDate(t: Long): String = runCatching { icuFormat("EEEE d MMMM", false).format(java.util.Date(t)) }.getOrDefault("")
 
     fun ago(t: Long): String {
         val m = ((System.currentTimeMillis() - t) / 60_000).toInt()
@@ -67,7 +84,7 @@ object Fmt {
         else -> "—"
     }
 
-    fun dayMonth(t: Long): String = java.text.SimpleDateFormat("d MMM", ar).format(t)
+    fun dayMonth(t: Long): String = java.text.SimpleDateFormat("d MMM", ar).apply { timeZone = Time.zone }.format(t)
 
     /** "قبل ٣ أيام" style age for things that can be old (model run times). */
     fun agoLong(t: Long): String {

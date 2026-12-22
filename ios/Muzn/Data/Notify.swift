@@ -50,7 +50,7 @@ enum Notify {
             guard s.alerts || s.brief || s.evening || !Appointments.load().isEmpty else { t.setTaskCompleted(success: true); return }
             let primary = savedPlace()
             let targets = s.alerts && s.allSaved ? savedPlaces() : [primary]
-            let allWarnings = s.alerts && s.warnings ? await Services12.warnings() : nil
+            let allWarnings = s.alerts && s.warnings ? await Services12.warnings()?.list : nil
             for p in targets {
                 let isPrimary = p.id == primary.id
                 async let f = try? API.forecast(lat: p.lat, lon: p.lon, days: 3)
@@ -112,7 +112,7 @@ enum Notify {
             for w in e.warnings ?? [] where sent["warn-" + w.id] == nil {
                 let c = UNMutableNotificationContent()
                 c.title = "إنذار " + ["", "أصفر", "برتقالي", "أحمر"][max(1, min(3, w.level))] + ": " + w.event
-                c.body = (w.area.isEmpty ? place.name : w.area) + " · حتى " + Fmt.weekday(w.expires) + " " + Fmt.clock(w.expires) + " · المركز الوطني للأرصاد"
+                c.body = (w.area.isEmpty ? place.name : w.area) + " · حتى " + Fmt.dev.weekday(w.expires) + " " + Fmt.dev.clock(w.expires) + " · المركز الوطني للأرصاد"
                 c.sound = .default
                 try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "warn-" + w.id, content: c, trigger: nil))
                 sent["warn-" + w.id] = now
@@ -203,7 +203,7 @@ enum Notify {
             if change != 0 {
                 let c = UNMutableNotificationContent()
                 c.title = change > 0 ? "الطقس لا يناسب موعدك" : "تحسّن الطقس على موعدك"
-                c.body = "\(a.title) · \(Fmt.weekday(a.date)) \(Fmt.clock(a.date)): \(v.text)"
+                c.body = "\(a.title) · \(Fmt.dev.weekday(a.date)) \(Fmt.dev.clock(a.date)): \(v.text)"
                 c.sound = .default
                 try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "appt-\(a.id)-\(v.level)", content: c, trigger: nil))
             }
@@ -247,7 +247,7 @@ enum Notify {
             if let i = times.firstIndex(where: { $0 > now.addingTimeInterval(600) && times.firstIndex(of: $0) != 1 }) {
                 let c = UNMutableNotificationContent()
                 c.title = "صلاة " + Muzn20.prayerNames[i] + " بعد ١٠ دقائق"
-                c.body = place.name + " · " + Fmt.clock(times[i])
+                c.body = place.name + " · " + Fmt.dev.clock(times[i])
                 c.sound = .default
                 let trig = UNTimeIntervalNotificationTrigger(
                     timeInterval: max(60, times[i].addingTimeInterval(-600).timeIntervalSinceNow), repeats: false)

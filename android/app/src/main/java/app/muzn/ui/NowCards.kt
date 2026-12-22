@@ -26,12 +26,12 @@ import app.muzn.data.Store
 /** The cards of «الآن», their names, default order, and the user's order and hidden set (Muzn 1.4). */
 object NowCards {
     val all = listOf(
-        "warnings" to "الإنذارات الرسمية", "hero" to "البطاقة الرئيسية", "summary" to "أبرز اليوم", "prayer" to "مواقيت الصلاة",
+        "warnings" to "الإنذارات الرسمية", "hero" to "البطاقة الرئيسية", "summary" to "أبرز اليوم", "barr" to "قرار البر اليوم", "confidence" to "شريط ثقة النماذج", "prayer" to "مواقيت الصلاة",
         "storm" to "عاصفة تتجه نحوك",
         "lightning" to "البرق القريب", "rain" to "تتبّع المطر", "tools" to "طقس الطريق وموعدي", "hourly" to "الساعات", "rainwind" to "المطر والرياح", "tiles" to "التفاصيل",
         "wadis" to "الأودية", "activities" to "الأنشطة", "best" to "أفضل وقت للخروج", "garden" to "الحديقة", "solar" to "الطاقة الشمسية", "station" to "أقرب محطة رصد", "cyclones" to "الأعاصير",
         "sea" to "البحر", "tide" to "المد والجزر", "odds" to "الاحتمالات", "days" to "١٠ أيام", "weeks" to "الأسابيع القادمة",
-        "season" to "التاريخ والموسم", "moon" to "القمر والشمس", "facts" to "دقة توقعنا والأرقام القياسية", "models" to "النماذج",
+        "air" to "جودة الهواء", "yanbuSea" to "بحر ينبع", "roadYM" to "طريق ينبع والمدينة", "season" to "التاريخ والموسم", "moon" to "القمر والشمس", "facts" to "دقة توقعنا والأرقام القياسية", "models" to "النماذج",
     )
     private val keys = all.map { it.first }
     fun name(k: String) = all.firstOrNull { it.first == k }?.second ?: k

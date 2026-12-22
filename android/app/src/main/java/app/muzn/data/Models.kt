@@ -25,7 +25,10 @@ data class Quarter(val time: Long, val precip: Double)
 data class Day(val date: Long, val code: Int, val tMax: Double, val tMin: Double, val precip: Double, val prob: Double, val gust: Double, val uv: Double)
 
 /** Times are milliseconds since 1970. */
-data class Forecast(val current: Current, val hours: List<Hour>, val quarters: List<Quarter>, val days: List<Day>, val fetchedAt: Long, val raw: String) {
+data class Forecast(val current: Current, val hours: List<Hour>, val quarters: List<Quarter>, val days: List<Day>, val fetchedAt: Long, val raw: String,
+                    val tz: String = "") {
+    /** 3.4: the place's own time zone. */
+    val zone: java.util.TimeZone by lazy { if (tz.isEmpty()) java.util.TimeZone.getDefault() else java.util.TimeZone.getTimeZone(tz) }
     val futureHours: List<Hour> get() { val n = System.currentTimeMillis() - 3_600_000; return hours.filter { it.time >= n } }
     val futureDays: List<Day> get() { val t = Time.startOfDay(System.currentTimeMillis()); return days.filter { it.date >= t } }
     val today: Day? get() = days.firstOrNull { Time.sameDay(it.date, System.currentTimeMillis()) }
@@ -59,7 +62,17 @@ data class Extras(
     val lightningAge: Int? = null,
     val records: String? = null,
     val verify: String? = null,
+    // 3.4
+    val warningsFailed: Boolean = false,
+    val weeksAt: Long = 0,
+    val air: AirNow? = null,
+    val yanbuSea: SeaNow? = null,
+    val yanbuWind: Double? = null,
+    val roadYM: MuznCore.Verdict? = null,
 ) {
+    /** Official warnings still in force (one loaded earlier may have ended since). */
+    val liveWarnings: List<Warning> get() { val n = System.currentTimeMillis(); return warnings.filter { it.expires > n } }
+
     fun dustAt(t: Long): Int {
         val d = dust.minByOrNull { kotlin.math.abs(it.time - t) } ?: return 0
         return if (kotlin.math.abs(d.time - t) <= 5_400_000) MuznCore.dustLevel(d.dust) else 0
@@ -118,5 +131,6 @@ data class Warning(val id: String, val event: String, val headline: String, val 
 data class StormNow(val lat: Double, val lon: Double, val dir: Double, val speedKmh: Double, val minutes: Int?, val km: Double)
 data class Cyclone(val name: String, val level: String, val km: Double, val severity: String, val country: String)
 data class WeekOutlook(val start: Long, val tempAnomaly: Double, val rainAnomaly: Double)
+data class AirNow(val aqi: Double, val pm25: Double?, val pm10: Double?, val dust: Double?)
 data class SeaNow(val wave: Double, val period: Double?, val water: Double?)
 data class WadiRisk(val name: String, val km: Double, val rain24: Double, val level: Int)

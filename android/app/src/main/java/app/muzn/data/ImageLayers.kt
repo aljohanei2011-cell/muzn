@@ -1,5 +1,6 @@
 package app.muzn.data
 
+import app.muzn.core.MuznCore
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -106,6 +107,17 @@ object SatelliteService {
 
 /** Live radar from RainViewer (free API: ~2 h, every 10 min, zoom ≤ 7). Coverage in KSA is partial. */
 object RadarService {
+    /** Tiles already downloaded (a past frame never changes) and the requests made in the last minute. */
+    private val tiles = object : android.util.LruCache<String, ByteArray>(12_000_000) { override fun sizeOf(key: String, value: ByteArray) = value.size + 64 }
+    private val used = ArrayDeque<Pair<Long, Int>>()
+    private fun tileUrl(host: String, path: String, z: Int, x: Int, y: Int) = "$host$path/256/$z/$x/$y/2/1_1.png"
+    @Synchronized private fun remaining(): Int {
+        val from = System.currentTimeMillis() - 60_000
+        while (used.isNotEmpty() && used.first().first < from) used.removeFirst()
+        return 90 - used.sumOf { it.second }
+    }
+    @Synchronized private fun spend(n: Int) { used.addLast(System.currentTimeMillis() to n) }
+
     suspend fun load(n: Double, s: Double, e: Double, w: Double): ImageLayer? = coroutineScope {
         val maps = runCatching { JSONObject(Api.text("https://api.rainviewer.com/public/weather-maps.json", 15_000)) }.getOrNull() ?: return@coroutineScope null
         val host = maps.getString("host")
@@ -122,14 +134,20 @@ object RadarService {
         if ((x1 - x0 + 1) * (y1 - y0 + 1) > 16) return@coroutineScope null
         fun tileLon(x: Int) = x.toDouble() / nTiles * 360 - 180
         fun tileLat(y: Int) = Math.toDegrees(atan(Math.sinh(PI * (1 - 2.0 * y / nTiles))))
-        val got = frames.map { f ->
+        // 3.4: stay under the free limit (100 requests a minute): cached tiles are free, then as many frames as fit, newest first.
+        val newest = frames.reversed()
+        val costs = newest.map { f -> var n = 0; for (x in x0..x1) for (y in y0..y1) if (tiles.get(tileUrl(host, f.getString("path"), z, x, y)) == null) n++; n }
+        val count = MuznCore.radarFrames(costs, remaining())
+        spend(costs.take(count).sum())
+        val got = newest.take(count).map { f ->
             async {
                 runCatching {
                     val cols = x1 - x0 + 1; val rows = y1 - y0 + 1
                     val out = Bitmap.createBitmap(cols * 256, rows * 256, Bitmap.Config.ARGB_8888)
                     val c = Canvas(out); var any = false
                     for (x in x0..x1) for (y in y0..y1) {
-                        val b = runCatching { Api.bytes("$host${f.getString("path")}/256/$z/$x/$y/2/1_1.png", 20_000) }.getOrNull() ?: continue
+                        val u = tileUrl(host, f.getString("path"), z, x, y)
+                        val b = tiles.get(u) ?: runCatching { Api.bytes(u, 20_000, retry = false) }.getOrNull()?.also { tiles.put(u, it) } ?: continue
                         val bm = BitmapFactory.decodeByteArray(b, 0, b.size) ?: continue
                         c.drawBitmap(bm, ((x - x0) * 256).toFloat(), ((y - y0) * 256).toFloat(), null); any = true
                     }

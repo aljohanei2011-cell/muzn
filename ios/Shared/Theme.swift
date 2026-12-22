@@ -177,48 +177,65 @@ struct NightBackground: View {
     }
 }
 
+/// 3.4: times follow the selected place's own clock; the phone's clock is used for trips, appointments and notifications.
+enum Zone {
+    static var place: TimeZone = .current
+    static var cal: Calendar { var c = Calendar.current; c.timeZone = place; return c }
+    static var isAway: Bool { let n = Date(); return place.secondsFromGMT(for: n) != TimeZone.current.secondsFromGMT(for: n) }
+}
+
+struct ZoneFmt {
+    let cal: Calendar
+
+    func hour(_ d: Date) -> String {
+        let h = cal.component(.hour, from: d)
+        let h12 = h % 12 == 0 ? 12 : h % 12
+        return "\(h12) \(h < 12 ? "ص" : "م")"
+    }
+
+    func clock(_ d: Date) -> String {
+        let c = cal.dateComponents([.hour, .minute], from: d)
+        let h = c.hour ?? 0, m = c.minute ?? 0
+        let h12 = h % 12 == 0 ? 12 : h % 12
+        return String(format: "%d:%02d", h12, m) + (h < 12 ? " ص" : " م")
+    }
+
+    func weekday(_ d: Date) -> String {
+        if cal.isDateInToday(d) { return "اليوم" }
+        if cal.isDateInTomorrow(d) { return "غداً" }
+        let f = DateFormatter(); f.locale = Fmt.arabicLocale; f.timeZone = cal.timeZone; f.dateFormat = "EEEE"
+        return f.string(from: d)
+    }
+}
+
 enum Fmt {
+    /// Same formats on the phone's own clock.
+    static var dev: ZoneFmt { ZoneFmt(cal: .current) }
     static func t(_ v: Double) -> String { "\(Int(v.rounded()))°" }
     /// Arabic, with Western digits (123) when the user chose them (1.5).
     static var arabicLocale: Locale { Locale(identifier: UserDefaults.standard.bool(forKey: "westernDigits") ? "ar-u-nu-latn" : "ar") }
 
     /// "١٥ جمادى الآخرة" (Umm al-Qura day and month, for the 10-day list).
     static func hijriShort(_ d: Date) -> String {
-        let f = DateFormatter(); f.calendar = Calendar(identifier: .islamicUmmAlQura); f.locale = arabicLocale; f.dateFormat = "d MMMM"
+        let f = DateFormatter(); f.calendar = Calendar(identifier: .islamicUmmAlQura); f.locale = arabicLocale; f.timeZone = Zone.place; f.dateFormat = "d MMMM"
         return f.string(from: d)
     }
 
     /// "١٤ جمادى الآخرة ١٤٤٨ هـ" (Umm al-Qura, the official Saudi calendar).
     static func hijri(_ d: Date) -> String {
-        let f = DateFormatter(); f.calendar = Calendar(identifier: .islamicUmmAlQura); f.locale = arabicLocale; f.dateFormat = "d MMMM y"
+        let f = DateFormatter(); f.calendar = Calendar(identifier: .islamicUmmAlQura); f.locale = arabicLocale; f.timeZone = Zone.place; f.dateFormat = "d MMMM y"
         return f.string(from: d) + " هـ"
     }
 
     /// "الثلاثاء ٢٤ نوفمبر".
     static func longDate(_ d: Date) -> String {
-        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = arabicLocale; f.dateFormat = "EEEE d MMMM"
+        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = arabicLocale; f.timeZone = Zone.place; f.dateFormat = "EEEE d MMMM"
         return f.string(from: d)
     }
 
-    static func hour(_ d: Date) -> String {
-        let h = Calendar.current.component(.hour, from: d)
-        let h12 = h % 12 == 0 ? 12 : h % 12
-        return "\(h12) \(h < 12 ? "ص" : "م")"
-    }
-
-    static func clock(_ d: Date) -> String {
-        let c = Calendar.current.dateComponents([.hour, .minute], from: d)
-        let h = c.hour ?? 0, m = c.minute ?? 0
-        let h12 = h % 12 == 0 ? 12 : h % 12
-        return String(format: "%d:%02d", h12, m) + (h < 12 ? " ص" : " م")
-    }
-
-    static func weekday(_ d: Date) -> String {
-        if Calendar.current.isDateInToday(d) { return "اليوم" }
-        if Calendar.current.isDateInTomorrow(d) { return "غداً" }
-        let f = DateFormatter(); f.locale = arabicLocale; f.dateFormat = "EEEE"
-        return f.string(from: d)
-    }
+    static func hour(_ d: Date) -> String { ZoneFmt(cal: Zone.cal).hour(d) }
+    static func clock(_ d: Date) -> String { ZoneFmt(cal: Zone.cal).clock(d) }
+    static func weekday(_ d: Date) -> String { ZoneFmt(cal: Zone.cal).weekday(d) }
 
     static func ago(_ d: Date) -> String {
         let m = Int(Date().timeIntervalSince(d) / 60)

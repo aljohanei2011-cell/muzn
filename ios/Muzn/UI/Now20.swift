@@ -4,10 +4,10 @@ import SwiftUI
 enum Day20 {
     /// Today's prayer times (Umm al-Qura; Isha +120 min in Ramadan).
     static func prayers(lat: Double, lon: Double, now: Date = Date()) -> [Date] {
-        let cal = Calendar.current
+        let cal = Zone.cal
         let c = cal.dateComponents([.year, .month, .day], from: now)
         let ramadan = Calendar(identifier: .islamicUmmAlQura).component(.month, from: now) == 9
-        let tz = Double(TimeZone.current.secondsFromGMT(for: now)) / 3600
+        let tz = Double(Zone.place.secondsFromGMT(for: now)) / 3600
         let start = cal.startOfDay(for: now)
         return Muzn20.prayerTimes(year: c.year ?? 2026, month: c.month ?? 1, day: c.day ?? 1, lat: lat, lon: lon, tz: tz, ramadan: ramadan)
             .map { start.addingTimeInterval(Double($0) * 60) }
@@ -62,7 +62,7 @@ struct ActivitiesCard: View {
     var body: some View {
         let e = store.extra, now = Date().addingTimeInterval(-3600)
         let hs = f.hours.filter { $0.time >= now }.prefix(48).map {
-            Muzn20.ActHour(hour: Calendar.current.component(.hour, from: $0.time), temp: $0.temp, rh: $0.humidity, precip: $0.precip, prob: $0.prob,
+            Muzn20.ActHour(hour: Zone.cal.component(.hour, from: $0.time), temp: $0.temp, rh: $0.humidity, precip: $0.precip, prob: $0.prob,
                            wind: $0.wind, gust: $0.gust, code: $0.code, dust: e.dust(at: $0.time), isDay: $0.isDay)
         }
         let acts = Muzn20.activities(Array(hs), moonLit: Day20.moonNow().lit)
@@ -114,7 +114,7 @@ final class GardenData: ObservableObject {
         guard let o = try? await API.json(API.url("https://api.open-meteo.com/v1/forecast", q)), let h = o["hourly"] as? [String: Any] else { return }
         let et0 = API.nums(h["et0_fao_evapotranspiration"]).compactMap { $0 }.reduce(0, +)
         let soilAll = API.nums(h["soil_moisture_0_to_1cm"])
-        let i = min(Calendar.current.component(.hour, from: Date()), max(0, soilAll.count - 1))
+        let i = min(Zone.cal.component(.hour, from: Date()), max(0, soilAll.count - 1))
         byPlace[p.id] = (Date(), et0, soilAll.isEmpty ? nil : soilAll[i])
     }
 }
@@ -142,7 +142,7 @@ struct SolarCard: View {
     var body: some View {
         let kwp = store.settings.solarKWp
         if kwp > 0 {
-            let cal = Calendar.current, today = cal.startOfDay(for: Date())
+            let cal = Zone.cal, today = cal.startOfDay(for: Date())
             let days = (0..<3).map { d in f.hours.filter { cal.isDate($0.time, inSameDayAs: today.addingTimeInterval(Double(d) * 86400)) }.compactMap(\.sw) }
             VStack(alignment: .leading, spacing: 8) {
                 CardTitle(title: "الطاقة الشمسية", trailing: "نظام \(String(format: "%g", kwp)) ك.و")

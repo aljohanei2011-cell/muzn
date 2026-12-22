@@ -2,6 +2,7 @@ package app.muzn.data
 
 import app.muzn.core.MuznCore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -13,13 +14,28 @@ import java.util.Locale
 
 /** Network requests (Open-Meteo, CAMS, aviationweather.gov). Each extra fails quietly. */
 object Api {
-    suspend fun bytes(url: String, timeoutMs: Int = 20_000): ByteArray = withContext(Dispatchers.IO) {
+    private class HttpError(val status: Int) : java.io.IOException("HTTP $status")
+
+    /** A brief failure (dropped connection, busy server) is tried again; being offline, or a long request that timed out, is not. */
+    suspend fun bytes(url: String, timeoutMs: Int = 20_000, retry: Boolean = true): ByteArray {
+        var attempt = 0
+        while (true) {
+            try { return once(url, timeoutMs) } catch (e: java.io.IOException) {
+                val giveUp = !retry || e is java.net.UnknownHostException || (e is java.net.SocketTimeoutException && timeoutMs > 20_000)
+                val wait = if (giveUp) null else MuznCore.retryDelayMs((e as? HttpError)?.status ?: 0, attempt)
+                delay(wait ?: throw e)
+                attempt++
+            }
+        }
+    }
+
+    private suspend fun once(url: String, timeoutMs: Int): ByteArray = withContext(Dispatchers.IO) {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
         c.setRequestProperty("User-Agent", "Muzn/1.0 (personal weather app)")
         c.useCaches = false
         try {
-            if (c.responseCode !in 200..299) throw java.io.IOException("HTTP ${c.responseCode}")
+            if (c.responseCode !in 200..299) throw HttpError(c.responseCode)
             c.inputStream.use { it.readBytes() }
         } finally { c.disconnect() }
     }
@@ -73,8 +89,28 @@ object Api {
             Day(dt[i] * 1000, (dc.getOrNull(i) ?: 0.0).toInt(), a, b, ps.getOrNull(i) ?: 0.0, pp.getOrNull(i) ?: 0.0, dg.getOrNull(i) ?: 0.0, du.getOrNull(i) ?: 0.0)
         }
         require(hours.isNotEmpty() && days.isNotEmpty())
-        return Forecast(cur, hours, quarters, days, fetchedAt, raw)
+        return Forecast(cur, hours, quarters, days, fetchedAt, raw, o.optString("timezone"))
     }
+
+    /** Air quality now (CAMS, European index). */
+    suspend fun air(lat: Double, lon: Double): AirNow? = runCatching {
+        val q = ll(lat, lon); q["current"] = "european_aqi,pm2_5,pm10,dust"
+        val c = JSONObject(text(url("https://air-quality-api.open-meteo.com/v1/air-quality", q))).getJSONObject("current")
+        c.num("european_aqi")?.let { AirNow(it, c.num("pm2_5"), c.num("pm10"), c.num("dust")) }
+    }.getOrNull()
+
+    suspend fun yanbuWind(): Double? = runCatching {
+        val q = ll(24.09, 38.06); q["current"] = "wind_speed_10m,wind_gusts_10m"
+        val c = JSONObject(text(url("https://api.open-meteo.com/v1/forecast", q))).getJSONObject("current")
+        c.num("wind_gusts_10m") ?: c.num("wind_speed_10m")
+    }.getOrNull()
+
+    /** Weather now at Yanbu, mid-road and Madinah as one driving verdict; null when any point is missing. */
+    suspend fun roadYanbuMadinah(): MuznCore.Verdict? = runCatching {
+        val q = mapOf("latitude" to "24.09,24.35,24.47", "longitude" to "38.06,38.90,39.61", "current" to "precipitation,wind_gusts_10m,visibility", "timezone" to "GMT")
+        val list = JSONArray(text(url("https://api.open-meteo.com/v1/forecast", q))).objects().map { it.getJSONObject("current") }
+        MuznCore.roadVerdict(listOf("ينبع", "منتصف الطريق", "المدينة"), list.map { it.num("precipitation") }, list.map { it.num("wind_gusts_10m") }, list.map { it.num("visibility") })
+    }.getOrNull()
 
     // Dust (CAMS)
 

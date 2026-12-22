@@ -35,7 +35,8 @@ enum Services12 {
     }
 
     /// Current warnings for the whole kingdom (cached per alert id; alerts never change once issued).
-    static func warnings() async -> [Warning]? {
+    /// `complete` is false when the list was read but some alerts in it could not be.
+    static func warnings() async -> (list: [Warning], complete: Bool)? {
         guard let u = URL(string: "https://www.ncm.gov.sa/ar/cap-alerts"), let d = try? await API.get(u),
               let rss = String(data: d, encoding: .utf8) else { return nil }
         var cache: [String: Warning] = Disk.load("cap_cache.json") ?? [:]
@@ -44,20 +45,22 @@ enum Services12 {
             let id = (tag(it, "guid") ?? link).trimmingCharacters(in: CharacterSet(charactersIn: "{}"))
             return (id, link)
         }
-        await withTaskGroup(of: Warning?.self) { g in
+        var complete = true
+        await withTaskGroup(of: (Warning?, Bool).self) { g in
             for (id, link) in items where cache[id] == nil {
                 g.addTask {
-                    guard let u = URL(string: link), let d = try? await API.get(u, timeout: 15), let x = String(data: d, encoding: .utf8) else { return nil }
-                    return parseCAP(x, id: id)
+                    guard let u = URL(string: link), let d = try? await API.get(u, timeout: 15), let x = String(data: d, encoding: .utf8) else { return (nil, false) }
+                    return (parseCAP(x, id: id), true)
                 }
             }
-            for await w in g { if let w { cache[w.id] = w } }
+            for await (w, ok) in g { if let w { cache[w.id] = w }; if !ok { complete = false } }
         }
         let now = Date()
         cache = cache.filter { $0.value.expires > now.addingTimeInterval(-3600) }
         Disk.save(cache, "cap_cache.json")
         let live = Set(items.map(\.0))
-        return cache.values.filter { live.contains($0.id) && $0.expires > now }.sorted { $0.level != $1.level ? $0.level > $1.level : $0.onset < $1.onset }
+        let list = cache.values.filter { live.contains($0.id) && $0.expires > now }.sorted { $0.level != $1.level ? $0.level > $1.level : $0.onset < $1.onset }
+        return (list, complete)
     }
 
     // MARK: EUMETSAT: satellite rain at a point, thunderstorm cells nearby

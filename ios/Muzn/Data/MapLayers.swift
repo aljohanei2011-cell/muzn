@@ -207,7 +207,12 @@ enum RadarService {
         let rect = MKMapRect(x: Double(x0) * tileSize, y: Double(y0) * tileSize,
                              width: Double(x1 - x0 + 1) * tileSize, height: Double(y1 - y0 + 1) * tileSize)
 
-        let frames = Array(maps.radar.past.suffix(12))
+        // 3.4: stay under the free limit (100 requests a minute): cached tiles are free, then as many frames as fit, newest first.
+        let newest = Array(maps.radar.past.suffix(12).reversed())
+        let costs = newest.map { f in tileURLs(maps.host, f.path, z, x0, x1, y0, y1).filter { !RadarTiles.shared.has($0) }.count }
+        let count = MuznCore.radarFrames(costs: costs, remaining: RadarTiles.shared.remaining)
+        RadarTiles.shared.spend(costs.prefix(count).reduce(0, +))
+        let frames = Array(newest.prefix(count).reversed())
         let got: [SatFrame] = await withTaskGroup(of: SatFrame?.self) { g in
             for f in frames {
                 g.addTask {
@@ -223,16 +228,23 @@ enum RadarService {
         return SatLayer(rect: rect, frames: got, loadedAt: Date())
     }
 
+    /// Colour scheme 2 (universal blue), smoothed, with snow colours.
+    private static func tileURLs(_ host: String, _ path: String, _ z: Int, _ x0: Int, _ x1: Int, _ y0: Int, _ y1: Int) -> [String] {
+        (x0...x1).flatMap { x in (y0...y1).map { y in "\(host)\(path)/256/\(z)/\(x)/\(y)/2/1_1.png" } }
+    }
+
     /// Downloads the tiles of one frame and stitches them into one image.
     private static func composite(host: String, path: String, z: Int, x0: Int, x1: Int, y0: Int, y1: Int) async -> CGImage? {
         let cols = x1 - x0 + 1, rows = y1 - y0 + 1
         let tiles: [(Int, Int, CGImage)] = await withTaskGroup(of: (Int, Int, CGImage)?.self) { g in
             for x in x0...x1 {
                 for y in y0...y1 {
-                    // Colour scheme 2 (universal blue), smoothed, with snow colours.
-                    guard let url = URL(string: "\(host)\(path)/256/\(z)/\(x)/\(y)/2/1_1.png") else { continue }
+                    let key = "\(host)\(path)/256/\(z)/\(x)/\(y)/2/1_1.png"
+                    guard let url = URL(string: key) else { continue }
                     g.addTask {
-                        guard let d = try? await API.get(url, timeout: 20), let img = UIImage(data: d)?.cgImage else { return nil }
+                        var data = RadarTiles.shared.get(key)
+                        if data == nil, let d = try? await API.get(url, timeout: 20, retry: false) { RadarTiles.shared.put(key, d); data = d }
+                        guard let data, let img = UIImage(data: data)?.cgImage else { return nil }
                         return (x - x0, y - y0, img)
                     }
                 }
@@ -252,4 +264,25 @@ enum RadarService {
         }
         return ctx.makeImage()
     }
+}
+
+/// 3.4: radar tiles already downloaded (a past frame never changes) and the requests made in the last minute.
+final class RadarTiles: @unchecked Sendable {
+    static let shared = RadarTiles()
+    private let cache = NSCache<NSString, NSData>()
+    private let lock = NSLock()
+    private var used: [(at: Date, n: Int)] = []
+
+    init() { cache.totalCostLimit = 12_000_000 }
+    func has(_ k: String) -> Bool { cache.object(forKey: k as NSString) != nil }
+    func get(_ k: String) -> Data? { cache.object(forKey: k as NSString) as Data? }
+    func put(_ k: String, _ d: Data) { cache.setObject(d as NSData, forKey: k as NSString, cost: d.count) }
+
+    var remaining: Int {
+        lock.lock(); defer { lock.unlock() }
+        let from = Date().addingTimeInterval(-60)
+        used.removeAll { $0.at < from }
+        return 90 - used.reduce(0) { $0 + $1.n }
+    }
+    func spend(_ n: Int) { lock.lock(); used.append((Date(), n)); lock.unlock() }
 }

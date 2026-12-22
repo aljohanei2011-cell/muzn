@@ -10,6 +10,8 @@ extension Warning {
 /// Official NCM warnings covering the place.
 struct WarningsCard: View {
     let warnings: [Warning]
+    /// The feed could not be read: say so instead of looking like "no warnings".
+    var unknown = false
     @State private var open = false
 
     var body: some View {
@@ -48,6 +50,18 @@ struct WarningsCard: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityHint(open ? "إخفاء التفاصيل" : "عرض التفاصيل")
+        } else if unknown {
+            Link(destination: URL(string: "https://www.ncm.gov.sa/")!) {
+                HStack(spacing: 10) {
+                    Image(systemName: "questionmark.circle.fill").mFont(18).foregroundStyle(Theme.gold)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("تعذّر التحقق من الإنذارات الرسمية").mFont(14, .semibold).foregroundStyle(Theme.text)
+                        Text("قد يوجد إنذار لم يصلنا. افتح موقع المركز الوطني للأرصاد.").mFont(12).foregroundStyle(Theme.text2)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            .card()
         }
     }
 }
@@ -171,11 +185,11 @@ extension Fmt {
 
 struct AirCard: View {
     let air: AirNow
-    private var label: String { air.aqi <= 20 ? "جيدة" : air.aqi <= 40 ? "مقبولة" : air.aqi <= 60 ? "متوسطة" : air.aqi <= 80 ? "سيئة" : "سيئة جدًا" }
+    private var label: String { MuznCore.airLabel(air.aqi) }
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             CardTitle(title: "جودة الهواء", trailing: "CAMS")
-            Text("\(label) · المؤشر \(Int(air.aqi.rounded()))").mFont(17, .semibold).foregroundStyle(Theme.text)
+            Text("\(label) · المؤشر الأوروبي \(Int(air.aqi.rounded()))").mFont(17, .semibold).foregroundStyle(Theme.text)
             Text([air.pm25.map { String(format: "PM2.5 %.0f", $0) }, air.pm10.map { String(format: "PM10 %.0f", $0) },
                   air.dust.map { String(format: "الغبار %.0f ميكروغرام", $0) }].compactMap { $0 }.joined(separator: " · "))
                 .mFont(12).foregroundStyle(Theme.text2)

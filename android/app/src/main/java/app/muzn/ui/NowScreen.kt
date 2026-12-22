@@ -71,7 +71,7 @@ fun NowScreen(wide: Boolean, onTab: (Int) -> Unit, onSettings: () -> Unit, onMod
             f != null -> {
                 // Muzn 1.4: cards in the order the user chose, minus the hidden ones.
                 val cards = LinkedHashMap<String, @Composable () -> Unit>()
-                cards["warnings"] = { WarningsCard(e.warnings) }
+                cards["warnings"] = { WarningsCard(e.liveWarnings, warningsUnknown(e)) }
                 cards["hero"] = { Hero(f, onTab, onModels) }
                 cards["summary"] = { Highlights(f, e) }
                 cards["rainwind"] = { RainWindCard(f) }
@@ -98,7 +98,12 @@ fun NowScreen(wide: Boolean, onTab: (Int) -> Unit, onSettings: () -> Unit, onMod
                 cards["garden"] = { GardenCard(f) }
                 cards["solar"] = { SolarCard(f) }
                 cards["moon"] = { MoonCard(f) }
-                val visible = NowCards.visible(Store.settings).filter { it in cards }
+                cards["barr"] = { BarrCard(f, e, warningsUnknown(e)) }
+                cards["confidence"] = { ConfidenceStrip() }
+                cards["air"] = { e.air?.let { AirCard(it) } }
+                cards["yanbuSea"] = { e.yanbuSea?.let { YanbuSeaCard(it, e.yanbuWind) } }
+                cards["roadYM"] = { e.roadYM?.let { RoadYMCard(it) } }
+                val visible = NowCards.visible(Store.settings).filter { it in cards && hasData(it, e) }
                 val arranged = MuznCore.arrangeCards(visible, cardContext(f, e), Store.settings.smartOrder)
                 val order = if (Store.settings.focusHome) arranged.first else arranged.first + arranged.second
                 val more = if (Store.settings.focusHome) arranged.second else emptyList()
@@ -114,6 +119,8 @@ fun NowScreen(wide: Boolean, onTab: (Int) -> Unit, onSettings: () -> Unit, onMod
                     }
                 }
                 if (!Store.settings.onboarded) InterestsDialog()
+                if (Time.isAway) Txt("الأوقات بتوقيت " + Store.selected.name, 12, T.text2,
+                    modifier = Modifier.clip(CircleShape).background(T.card2).padding(horizontal = 12.dp, vertical = 6.dp))
                 if (Store.offline) Txt("بلا اتصال · آخر تحديث " + Fmt.ago(f.fetchedAt), 12, T.text2,
                     modifier = Modifier.clip(CircleShape).background(T.card2).padding(horizontal = 12.dp, vertical = 6.dp))
                 if (wide) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -140,7 +147,7 @@ fun NowScreen(wide: Boolean, onTab: (Int) -> Unit, onSettings: () -> Unit, onMod
 private fun Header(onTab: (Int) -> Unit, onSettings: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
     Box(Modifier.size(44.dp).clip(CircleShape).background(T.accent), contentAlignment = Alignment.Center) { Icon(Ico.cloud, null, Modifier.size(22.dp), tint = Color.White) }
     Column(Modifier.weight(1f).clickable(role = Role.Button) { onTab(3) }) {
-        Txt(if (Time.hourOf(System.currentTimeMillis()) < 12) "صباح الخير" else "مساء الخير", 12, T.text2)
+        Txt(if (app.muzn.data.DevTime.hourOf(System.currentTimeMillis()) < 12) "صباح الخير" else "مساء الخير", 12, T.text2)
         Txt((if (Store.selected.isGps) "◉ " else "") + Store.selected.name, 16, weight = FontWeight.SemiBold, maxLines = 1)
     }
     if (Store.loading) CircularProgressIndicator(Modifier.size(18.dp), color = T.accent, strokeWidth = 2.dp)
@@ -161,7 +168,7 @@ private fun Hero(f: Forecast, onTab: (Int) -> Unit, onModels: () -> Unit) {
         2 -> f.futureDays.take(10).map { it.tMax } to 0
         else -> f.hours.filter { Time.sameDay(it.time, System.currentTimeMillis()) }.let { hs -> hs.map { it.temp } to hs.indexOfFirst { it.time > System.currentTimeMillis() - 1_800_000 }.takeIf { it >= 0 } }
     }
-    val hasWarn = Store.extra.warnings.isNotEmpty()
+    val hasWarn = Store.extra.liveWarnings.isNotEmpty()
     val heroBg = T.skyBrush(c.code, c.isDay, dusty, hasWarn)
     val scene = MuznCore.skyScene(c.code, c.precip, dusty)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(heroBg)
@@ -197,7 +204,7 @@ private fun Hero(f: Forecast, onTab: (Int) -> Unit, onModels: () -> Unit) {
             HeroAction(if (Speech.speaking) "إيقاف" else "اقرأ لي", Ico.speaker, Modifier.weight(1f)) {
                 val tod = f.today
                 Speech.toggle(ctx, MuznCore.speech(Store.selected.name, c.temp, Fmt.condition(c.code), tod?.tMax ?: c.temp, tod?.tMin ?: c.temp,
-                    Read.now(f, Store.extra.dustAt(System.currentTimeMillis())), Store.extra.warnings.map { it.event }))
+                    Read.now(f, Store.extra.dustAt(System.currentTimeMillis())), Store.extra.liveWarnings.map { it.event }))
             }
             Box(Modifier.weight(1f)) {
                 HeroAction("مشاركة", Ico.share, Modifier.fillMaxWidth()) { shareMenu = true }
@@ -243,6 +250,19 @@ private fun DaySummary(f: Forecast, e: Extras) {
     InfoLineCard(Ico.sun, title, text)
 }
 
+/** 3.4: the official feed could not be read, so "no warnings" is not known. */
+private fun warningsUnknown(e: Extras) = e.warningsFailed && MuznCore.inKingdom(Store.selected.lat, Store.selected.lon)
+
+/** 3.4: cards with nothing to show are left out, so «المزيد» counts only real ones. */
+private fun hasData(k: String, e: Extras) = when (k) {
+    "sea" -> e.sea != null; "tide" -> e.tide != null; "air" -> e.air != null
+    "yanbuSea" -> e.yanbuSea != null; "roadYM" -> e.roadYM != null; "station" -> e.observation != null
+    "wadis" -> e.wadis.any { it.level > 0 }; "weeks" -> e.weeks.isNotEmpty(); "odds" -> e.odds.isNotEmpty()
+    "facts" -> e.verify != null || e.records != null
+    "models", "confidence" -> Store.runs[Store.selected.id].orEmpty().any { it.ok }
+    else -> true
+}
+
 /** 3.3: what is happening now, for the smart order. */
 private fun cardContext(f: Forecast, e: Extras): MuznCore.CardContext {
     val now = System.currentTimeMillis()
@@ -250,10 +270,11 @@ private fun cardContext(f: Forecast, e: Extras): MuznCore.CardContext {
     val next12 = f.hours.filter { it.time >= now && it.time <= now + 12 * 3_600_000 }
     return MuznCore.CardContext(
         rainSoon = f.current.precip >= 0.1 || next3.any { it.precip >= 0.2 || it.prob >= 60 },
-        warnings = e.warnings.isNotEmpty(), storm = e.storms.isNotEmpty(),
+        warnings = e.liveWarnings.isNotEmpty() || warningsUnknown(e), storm = e.storms.isNotEmpty(),
         lightning = (e.lightningKm ?: Double.MAX_VALUE) <= 50,
         heat = (next12.maxOfOrNull { it.feels } ?: 0.0) >= 43,
-        wadiRisk = e.wadis.any { it.level >= 1 }, cyclones = e.cyclones.isNotEmpty())
+        wadiRisk = e.wadis.any { it.level >= 1 }, cyclones = e.cyclones.isNotEmpty(),
+        badAir = (e.air?.aqi ?: 0.0) >= MuznCore.badAirIndex)
 }
 
 /** 3.3: «أبرز اليوم», three short lines instead of one sentence. */
@@ -263,7 +284,7 @@ private fun Highlights(f: Forecast, e: Extras) {
     fun hours(day: Int) = f.hours.filter { Time.dayDiff(it.time) == day && (day > 0 || it.time >= now - 3_600_000) }
     val today = hours(0)
     val (title, hs) = if (today.size >= 6) "أبرز اليوم" to today else "أبرز الغد" to hours(1)
-    val warn = e.warnings.firstOrNull()?.event
+    val warn = e.liveWarnings.firstOrNull()?.event
     val lines = MuznCore.highlights(hs.map { MuznCore.HighlightHour(Time.hourOf(it.time), it.temp, it.precip, it.prob, it.gust, it.uv) },
         hs.maxOfOrNull { e.dustAt(it.time) } ?: 0, warn)
     if (lines.isEmpty()) return
@@ -463,7 +484,7 @@ private fun Days(f: Forecast) {
 
 @Composable
 private fun Season() {
-    val c = Calendar.getInstance()
+    val c = Time.cal(System.currentTimeMillis())
     val s = MuznCore.season(c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
     Card {
         val now = System.currentTimeMillis()

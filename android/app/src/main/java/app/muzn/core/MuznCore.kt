@@ -1002,4 +1002,58 @@ object MuznCore {
         val keep = interestCards.filter { it.key in picked }.flatMap { it.cards }.toSet()
         return interestCards.filter { it.key !in picked }.flatMap { it.cards }.filter { it !in keep }
     }
+
+    // Muzn 3.4: retries, radar budget, camping and road verdicts that know about warnings and failed requests
+
+    /** Milliseconds to wait before trying a failed request again, or null to give up. [status] 0 = no answer. */
+    fun retryDelayMs(status: Int, attempt: Int): Long? = when (status) {
+        0, in 500..599 -> listOf(800L, 2500L)
+        429 -> listOf(4000L)
+        else -> emptyList()
+    }.getOrNull(attempt)
+
+    /** How many radar frames fit in the per-minute limit. [costs]: tiles still to download per frame, newest first. The newest is always loaded. */
+    fun radarFrames(costs: List<Int>, remaining: Int): Int {
+        var left = remaining; var n = 0
+        for (c in costs) { if (n > 0 && c > left) break; left -= c; n++ }
+        return n
+    }
+
+    /** Roughly the kingdom: where a missing official warning feed matters. */
+    fun inKingdom(lat: Double, lon: Double) = lat in 16.0..32.4 && lon in 34.4..55.8
+
+    /** European air quality index in words, and the value from which the air card moves up. */
+    fun airLabel(aqi: Double) = if (aqi <= 20) "جيدة" else if (aqi <= 40) "مقبولة" else if (aqi <= 60) "متوسطة" else if (aqi <= 80) "سيئة" else if (aqi <= 100) "سيئة جداً" else "بالغة السوء"
+    const val badAirIndex = 100.0
+
+    data class Verdict(val level: Int, val title: String, val why: String)
+
+    /** «قرار البر اليوم»: the next 12 hours, official warnings, wadis and storms. level 0 fine, 1 careful, 2 no. */
+    fun barrVerdict(prob: Double, gust: Double, temp: Double, dust: Int, warningLevel: Int, wadiLevel: Int, storm: Boolean): Verdict {
+        val no = mutableListOf<String>(); val careful = mutableListOf<String>()
+        if (warningLevel >= 2) no += "إنذار رسمي" else if (warningLevel == 1) careful += "إنذار رسمي أصفر"
+        if (wadiLevel >= 2) no += "جريان أودية متوقع" else if (wadiLevel == 1) careful += "جريان أودية محتمل"
+        if (storm) no += "عاصفة رعدية قريبة"
+        if (prob >= 50) no += "مطر متوقع" else if (prob >= 25) careful += "فرصة مطر"
+        if (gust >= 45) no += "هبات قوية" else if (gust >= 32) careful += "هبات نشطة"
+        if (dust >= 3) no += "غبار كثيف" else if (dust == 2) careful += "غبار"
+        if (temp >= 45) no += "حر شديد"
+        val level = if (no.isNotEmpty()) 2 else if (careful.isNotEmpty()) 1 else 0
+        return Verdict(level, listOf("البر مناسب اليوم", "البر بحذر وقريب", "لا تطلع للبر اليوم")[level],
+            (no + careful).joinToString("، ").ifEmpty { "لا شيء يمنع خلال ١٢ ساعة" })
+    }
+
+    /** Driving verdict from the weather now at each point; null when any point is missing, so a failed request never reads as a clear road. */
+    fun roadVerdict(names: List<String>, precip: List<Double?>, gust: List<Double?>, visibility: List<Double?>): Verdict? {
+        var worst = 0; val notes = mutableListOf<String>()
+        names.forEachIndexed { i, name ->
+            val p = precip.getOrNull(i) ?: return null; val g = gust.getOrNull(i) ?: return null
+            val v = visibility.getOrNull(i) ?: 99_999.0
+            val level = if (p >= 2 || g >= 60 || v < 1000) 2 else if (p > 0.1 || g >= 40 || v < 4000) 1 else 0
+            worst = maxOf(worst, level)
+            if (level > 0) notes += name + (if (p > 0.1) " مطر" else if (g >= 40) " رياح قوية" else " رؤية منخفضة")
+        }
+        return Verdict(worst, listOf("الطريق صافٍ", "امشِ بحذر", "الأفضل تأجيل السفر")[worst],
+            notes.joinToString(" · ").ifEmpty { "لا مطر ولا رياح قوية على ينبع والمدينة ومنتصف الطريق الآن." })
+    }
 }
