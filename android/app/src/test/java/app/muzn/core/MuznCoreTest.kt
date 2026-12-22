@@ -203,4 +203,11 @@ class MuznCoreTest {
         assertEquals(null, M.roadVerdict(n, listOf(0.0, 0.0, null), listOf(1.0, 1.0, 1.0), emptyList()))
         assertEquals("منتصف الطريق مطر · المدينة رياح قوية", M.roadVerdict(n, listOf(0.0, 3.0, 0.0), listOf(10.0, 10.0, 45.0), listOf(null, 9000.0, 9000.0))!!.why)
     }
+
+    @Test fun muzn35() {
+        assertEquals(listOf("day", "sunset", "dawn", "night"), listOf(M.skyPhase(true, true, true), M.skyPhase(true, true, false), M.skyPhase(false, false, true), M.skyPhase(false, false, false)))
+        assertEquals(3, M.skyColors("day", "clear", true).size); assertTrue(M.skyColors("day", "rain", true) != M.skyColors("night", "rain", true))
+        assertEquals(1, M.swipeTarget(0, 3, 90.0, 5.0)); assertNull(M.swipeTarget(0, 3, -90.0, 5.0)); assertNull(M.swipeTarget(1, 3, 90.0, 60.0))
+        assertTrue(M.inQuiet(2, 23, 6)); assertTrue(!M.inQuiet(6, 23, 6)); assertTrue(!M.inQuiet(3, 5, 5))
+    }
 }

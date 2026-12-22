@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val dark = isSystemInDarkTheme()
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalDark provides dark) {
-                MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Color(0xFF8B83FF)) else lightColorScheme(primary = Color(0xFF5146E5))) {
+                MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Color(0xFF8CCBFF)) else lightColorScheme(primary = Color(0xFF1B74C4))) {
                     var tab by rememberSaveable { mutableIntStateOf(0) }
                     var sheet by rememberSaveable { mutableStateOf("") }
                     val wide = LocalConfiguration.current.screenWidthDp >= 840
@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
                                 0 -> NowScreen(wide, { tab = it }, { sheet = "settings" }, { sheet = "models" }, { sheet = "road" }, { sheet = "appointments" })
                                 1 -> MapScreen(dark)
                                 2 -> RainScreen { askNotifications { ok -> if (ok) Store.updateSettings(Store.settings.copy(alerts = true, rain = true)) } }
-                                else -> CitiesScreen({ tab = 0 }, { askLocation.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)) })
+                                else -> CitiesScreen({ tab = 0 }, { sheet = "settings" }, { askLocation.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)) })
                             }
                         }
                         TabBar(tab, { tab = it }, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp))

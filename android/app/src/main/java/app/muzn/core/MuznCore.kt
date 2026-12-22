@@ -1056,4 +1056,40 @@ object MuznCore {
         return Verdict(worst, listOf("الطريق صافٍ", "امشِ بحذر", "الأفضل تأجيل السفر")[worst],
             notes.joinToString(" · ").ifEmpty { "لا مطر ولا رياح قوية على ينبع والمدينة ومنتصف الطريق الآن." })
     }
+
+    // Muzn 3.5: a sky for every hour, swiping between places, quiet hours
+
+    /** "dawn", "day", "sunset" or "night", from whether the sun is up an hour before, now and an hour later. */
+    fun skyPhase(prev: Boolean, now: Boolean, next: Boolean) = if (now) (if (!prev) "dawn" else if (!next) "sunset" else "day") else if (next) "dawn" else if (prev) "sunset" else "night"
+
+    /** Page background (ARGB), top to bottom. [scene] as in [skyScene]; [dark] when the app shows light text. */
+    fun skyColors(phase: String, scene: String, dark: Boolean): List<Long> {
+        if (scene == "clear" || scene == "cloud") {
+            if (phase == "dawn") return if (dark) listOf(0xFF14204A, 0xFF4A2F5E, 0xFF5C3226) else listOf(0xFFFBD9B8, 0xFFFBE8D3, 0xFFDCEFF8)
+            if (phase == "sunset") return if (dark) listOf(0xFF1B1E4B, 0xFF5A2D4E, 0xFF6A3A24) else listOf(0xFFF6C9A4, 0xFFF8DCC6, 0xFFE3DDF0)
+        }
+        val day = phase != "night"
+        return if (dark) when (scene) {
+            "rain" -> if (day) listOf(0xFF0E2236, 0xFF17344E, 0xFF1F4460) else listOf(0xFF050B1A, 0xFF0B1A33, 0xFF10233F)
+            "dust" -> if (day) listOf(0xFF3A2813, 0xFF4A3318, 0xFF35260F) else listOf(0xFF1A120A, 0xFF2B1D10, 0xFF1A130C)
+            "snow" -> if (day) listOf(0xFF1E3A52, 0xFF264660, 0xFF223E55) else listOf(0xFF0C1626, 0xFF16263D, 0xFF1C3049)
+            "cloud" -> if (day) listOf(0xFF15293D, 0xFF1D3B54, 0xFF25465F) else listOf(0xFF080D1C, 0xFF121A2E, 0xFF1A2540)
+            else -> if (day) listOf(0xFF0A2B4D, 0xFF10406B, 0xFF1A4E75) else listOf(0xFF050818, 0xFF0C1636, 0xFF141B45)
+        } else when (scene) {
+            "rain" -> if (day) listOf(0xFFC9D6E2, 0xFFDCE5EC, 0xFFEDF1F4) else listOf(0xFFC8D1E0, 0xFFD3DAE6, 0xFFE6EAF0)
+            "dust" -> if (day) listOf(0xFFE9D3AE, 0xFFF2E3C8, 0xFFF7EEDD) else listOf(0xFFE2D0B2, 0xFFE8D9C0, 0xFFF1E8D9)
+            "snow" -> if (day) listOf(0xFFDCE8F2, 0xFFEAF2F8, 0xFFF7FAFC) else listOf(0xFFCBD6E6, 0xFFDDE5F0, 0xFFECF0F6)
+            "cloud" -> if (day) listOf(0xFFCFDDE9, 0xFFE1EAF1, 0xFFF1F5F8) else listOf(0xFFCCD3E4, 0xFFD6DCEA, 0xFFE8EBF3)
+            else -> if (day) listOf(0xFFA9D3F2, 0xFFCFE7F8, 0xFFF0F7FC) else listOf(0xFFCDD3EA, 0xFFD8DDEF, 0xFFEBEBF6)
+        }
+    }
+
+    /** The place to show after a sideways swipe of [dx] dp (right is positive), or null to stay. In Arabic the next place is on the left. */
+    fun swipeTarget(index: Int, count: Int, dx: Double, dy: Double): Int? {
+        if (kotlin.math.abs(dx) < 70 || kotlin.math.abs(dx) <= kotlin.math.abs(dy) * 2) return null
+        return (index + if (dx > 0) 1 else -1).takeIf { it in 0 until count }
+    }
+
+    /** Whether [hour] falls in the quiet hours; they may pass midnight. Equal ends mean none. */
+    fun inQuiet(hour: Int, from: Int, to: Int) = if (from == to) false else if (from < to) hour in from until to else hour >= from || hour < to
 }

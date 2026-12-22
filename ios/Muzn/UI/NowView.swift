@@ -41,7 +41,9 @@ struct NowView: View {
             // illuminated Madinah at the foot. Falls back to the living sky until
             // muzn-night-bg.jpg is uploaded to the repo.
             ZStack {
-                if let bg = Self.bgImage(scheme == .dark ? "muzn-night-bg" : "muzn-dawn-bg") {
+                if !store.usesPhoto(dark: scheme == .dark) {
+                    SkyBackground(live: true)
+                } else if let bg = Self.bgImage(scheme == .dark ? "muzn-night-bg" : "muzn-dawn-bg") {
                     Image(uiImage: bg).resizable().scaledToFill()
                     if scheme == .dark {
                         LinearGradient(colors: [.black.opacity(0.28), .clear, .black.opacity(0.18)],
@@ -139,7 +141,7 @@ struct NowView: View {
     private func card(_ k: String, _ f: Forecast) -> AnyView {
         switch k {
         case "warnings": return AnyView(WarningsCard(warnings: store.extra.liveWarnings, unknown: warningsUnknown))
-        case "hero": return AnyView(hero(f))
+        case "hero": return AnyView(hero(f).contentShape(Rectangle()).simultaneousGesture(DragGesture(minimumDistance: 30, coordinateSpace: .global).onEnded { store.swipe($0) }))
         case "summary": return AnyView(highlightsCard(f))
         case "rainwind": return AnyView(RainWindCard(f: f))
         case "barr": return AnyView(barrCard(f))
@@ -177,6 +179,7 @@ struct NowView: View {
     private func narrowBody(_ f: Forecast) -> some View {
         VStack(spacing: 14) {
             header
+            PlaceDots()
             offlineBadge(f)
             let a = arranged(f)
             ForEach(a.main, id: \.self) { k in card(k, f) }
@@ -190,6 +193,7 @@ struct NowView: View {
         let a = arranged(f), o = a.main, half = (o.count + 1) / 2
         return VStack(spacing: 14) {
             header
+            PlaceDots()
             offlineBadge(f)
             HStack(alignment: .top, spacing: 14) {
                 VStack(spacing: 14) { ForEach(Array(o.prefix(half)), id: \.self) { k in card(k, f) } }
@@ -272,7 +276,7 @@ struct NowView: View {
             Spacer()
             if store.loading { ProgressView().controlSize(.small) }
             Button { tab = 3 } label: { IconCircle(system: "mappin", label: "المدن") }.buttonStyle(.plain)
-            Button { showSettings = true } label: { IconCircle(system: "bell", label: "التنبيهات والإعدادات") }.buttonStyle(.plain)
+            Button { showSettings = true } label: { IconCircle(system: "gearshape", label: "الإعدادات") }.buttonStyle(.plain)
         }
     }
 

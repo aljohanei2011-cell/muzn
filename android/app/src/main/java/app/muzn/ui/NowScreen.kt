@@ -64,15 +64,16 @@ import kotlin.math.roundToInt
 fun NowScreen(wide: Boolean, onTab: (Int) -> Unit, onSettings: () -> Unit, onModels: () -> Unit, onRoad: () -> Unit, onAppointments: () -> Unit) {
     val f = Store.forecast
     val e = Store.extra
-    Column(Modifier.fillMaxSize().background(T.bg).verticalScroll(rememberScrollState()).statusBarsPadding()
+    Column(Modifier.fillMaxSize().skyPage().verticalScroll(rememberScrollState()).statusBarsPadding()
         .padding(horizontal = if (wide) 20.dp else 16.dp).padding(top = 8.dp, bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Header(onTab, onSettings)
+        PlaceDots()
         when {
             f != null -> {
                 // Muzn 1.4: cards in the order the user chose, minus the hidden ones.
                 val cards = LinkedHashMap<String, @Composable () -> Unit>()
                 cards["warnings"] = { WarningsCard(e.liveWarnings, warningsUnknown(e)) }
-                cards["hero"] = { Hero(f, onTab, onModels) }
+                cards["hero"] = { Box(Modifier.placeSwipe()) { Hero(f, onTab, onModels) } }
                 cards["summary"] = { Highlights(f, e) }
                 cards["rainwind"] = { RainWindCard(f) }
                 cards["storm"] = { StormCard(e.storms) }
@@ -151,7 +152,7 @@ private fun Header(onTab: (Int) -> Unit, onSettings: () -> Unit) = Row(verticalA
         Txt((if (Store.selected.isGps) "◉ " else "") + Store.selected.name, 16, weight = FontWeight.SemiBold, maxLines = 1)
     }
     if (Store.loading) CircularProgressIndicator(Modifier.size(18.dp), color = T.accent, strokeWidth = 2.dp)
-    IconCircle(Ico.bell, "التنبيهات والإعدادات", onSettings)
+    IconCircle(Ico.gear, "الإعدادات", onSettings)
 }
 
 @Composable

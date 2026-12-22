@@ -74,13 +74,45 @@ final class Store: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     private func savePlaces() { if let d = try? JSONEncoder().encode(places) { ud.set(d, forKey: "places") } }
 
+    // MARK: Backup (3.5)
+
+    /// Places, settings and appointments in one file.
+    struct Backup: Codable {
+        var app = "muzn-ios"
+        var settings: Settings
+        var places: [Place]
+        var appointments: [Appointment]
+    }
+
+    func backupFile() -> URL? {
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("Muzn-backup.json")
+        guard let d = try? JSONEncoder().encode(Backup(settings: settings, places: places, appointments: Appointments.load())),
+              (try? d.write(to: u, options: .atomic)) != nil else { return nil }
+        return u
+    }
+
+    /// Settings are replaced; places and appointments are added to the ones already here.
+    func restore(from url: URL) -> Bool {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let d = try? Data(contentsOf: url), let b = try? JSONDecoder().decode(Backup.self, from: d), b.app == "muzn-ios" else { return false }
+        places += b.places.filter { p in !places.contains { $0.id == p.id } }
+        savePlaces()
+        let have = Set(Appointments.load().map(\.id))
+        b.appointments.filter { !have.contains($0.id) }.forEach(Appointments.add)
+        settings = b.settings
+        Task { await refreshBriefs() }
+        return true
+    }
+
     // MARK: Location
 
-    func locate() {
+    /// `asked`: the user tapped the button, so a denied permission opens the phone's settings.
+    func locate(asked: Bool = false) {
         switch lm.authorizationStatus {
         case .notDetermined: lm.requestWhenInUseAuthorization()
         case .authorizedAlways, .authorizedWhenInUse: lm.requestLocation()
-        default: break
+        default: if asked, let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
         }
     }
 
@@ -240,6 +272,12 @@ struct Settings: Codable, Equatable {
     var focusHome = true
     var smartOrder = true
     var onboarded = false
+    /// 3.5: background follows the hour and weather; prayer reminders; no alerts (except red warnings) in the quiet hours.
+    var skyAuto = true
+    var prayer = true
+    var quiet = false
+    var quietFrom = 23
+    var quietTo = 6
 
     init() {}
 
@@ -274,10 +312,20 @@ struct Settings: Codable, Equatable {
         focusHome = try c.decodeIfPresent(Bool.self, forKey: .focusHome) ?? s.focusHome
         smartOrder = try c.decodeIfPresent(Bool.self, forKey: .smartOrder) ?? s.smartOrder
         onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? s.onboarded
+        skyAuto = try c.decodeIfPresent(Bool.self, forKey: .skyAuto) ?? s.skyAuto
+        prayer = try c.decodeIfPresent(Bool.self, forKey: .prayer) ?? s.prayer
+        quiet = try c.decodeIfPresent(Bool.self, forKey: .quiet) ?? s.quiet
+        quietFrom = try c.decodeIfPresent(Int.self, forKey: .quietFrom) ?? s.quietFrom
+        quietTo = try c.decodeIfPresent(Int.self, forKey: .quietTo) ?? s.quietTo
     }
 
     var thresholds: MuznCore.Thresholds {
         MuznCore.Thresholds(heat: heat, gust: gust, rain: rain, dust: dust, lightning: lightning, frost: frost, fog: fog)
+    }
+
+    /// By the phone's clock.
+    func isQuiet(at d: Date = Date()) -> Bool {
+        quiet && MuznCore.inQuiet(hour: Calendar.current.component(.hour, from: d), from: quietFrom, to: quietTo)
     }
 
     static func load() -> Settings {
