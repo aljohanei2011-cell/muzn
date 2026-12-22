@@ -33,8 +33,14 @@ fun BarrCard(f: Forecast, e: Extras, unknown: Boolean) = Card {
         maxOf(f.current.temp, next.maxOfOrNull { it.temp } ?: 0.0), next.maxOfOrNull { e.dustAt(it.time) } ?: 0,
         e.liveWarnings.maxOfOrNull { it.level } ?: 0, e.wadis.maxOfOrNull { it.level } ?: 0, e.storms.any { it.minutes != null || it.km <= 50 })
     CardTitle("قرار البر اليوم", "١٢ ساعة")
+    // 3.5: never "fine" before the dust and warnings have arrived.
+    if (Store.loading && e.dust.isEmpty() && v.level == 0) {
+        Txt("نجمع بيانات الغبار والإنذارات…", 15, T.text2)
+        return@Card
+    }
     Txt(v.title, 22, verdictColor(v.level), FontWeight.Bold)
     Txt(v.why, 13, T.text2)
+    if (e.dust.isEmpty()) Txt("بيانات الغبار غير متاحة الآن.", 12, weight = FontWeight.Medium)
     if (unknown) Txt("لم نتمكن من التحقق من الإنذارات الرسمية الآن.", 12, weight = FontWeight.Medium)
     Txt("قرار إرشادي من الطقس، لا يغني عن إنذارات الأرصاد وحالة الأودية.", 11, T.text2)
 }

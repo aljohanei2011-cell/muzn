@@ -53,7 +53,10 @@ fun CitiesScreen(onOpen: () -> Unit, onSettings: () -> Unit, onLocate: () -> Uni
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf(emptyList<Place>()) }
     var filter by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { Store.refreshBriefs() }
+    LaunchedEffect(Unit) {
+        // Again if the service was busy.
+        repeat(4) { Store.refreshBriefs(); delay(15_000); if (Store.briefs.isNotEmpty()) return@LaunchedEffect }
+    }
     LaunchedEffect(query) { delay(350); results = Api.search(query) }
     val all = Store.allPlaces
     val shown = when (if (all.size >= 4) filter else 0) {

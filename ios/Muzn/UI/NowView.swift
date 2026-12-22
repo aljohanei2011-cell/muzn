@@ -830,8 +830,14 @@ struct NowView: View {
                                      storm: (e.storms ?? []).contains { $0.minutes != nil || $0.km <= 50 })
         return VStack(alignment: .leading, spacing: 6) {
             CardTitle(title: "قرار البر اليوم", trailing: "١٢ ساعة")
-            Text(v.title).mFont(22, .bold).foregroundStyle([Theme.green, Theme.gold, Theme.red][v.level])
-            Text(v.why).mFont(13).foregroundStyle(Theme.text2)
+            // 3.5: never "fine" before the dust and warnings have arrived.
+            if store.loading && e.dust.isEmpty && v.level == 0 {
+                Text("نجمع بيانات الغبار والإنذارات…").mFont(15).foregroundStyle(Theme.text2)
+            } else {
+                Text(v.title).mFont(22, .bold).foregroundStyle([Theme.green, Theme.gold, Theme.red][v.level])
+                Text(v.why).mFont(13).foregroundStyle(Theme.text2)
+                if e.dust.isEmpty { Text("بيانات الغبار غير متاحة الآن.").mFont(12, .medium).foregroundStyle(Theme.gold) }
+            }
             if warningsUnknown { Text("لم نتمكن من التحقق من الإنذارات الرسمية الآن.").mFont(12, .medium).foregroundStyle(Theme.gold) }
             Text("قرار إرشادي من الطقس، لا يغني عن إنذارات الأرصاد وحالة الأودية.").mFont(11).foregroundStyle(Theme.text2)
         }.card()
