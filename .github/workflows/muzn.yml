@@ -29,10 +29,5 @@ jobs:
             xcrun simctl launch $D $ID "$@"; sleep ${W:-14}; xcrun simctl io $D screenshot --type=png /tmp/$n.png
             sips -Z 1100 -s format jpeg -s formatOptions 55 /tmp/$n.png --out /tmp/$n.jpg >/dev/null; echo "IMG $n $(base64 -i /tmp/$n.jpg | tr -d '\n')"; }
           W=30 shot now-dark dark -startTab 0
-          shot cities-dark dark -startTab 3
           shot cities-light light -startTab 3
           shot now-light light -startTab 0
-          shot london dark -startTab 0 -selected london
-          shot set dark -startSettings YES
-          shot set-cards dark -startSettings YES -startPage cards
-          shot set-alerts light -startSettings YES -startPage alerts
