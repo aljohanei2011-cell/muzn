@@ -17,7 +17,8 @@ enum Theme {
     static func fixed(_ hex: UInt32) -> Color { Color(UIColor(hex: hex)) }
 
     static let bg = dyn(0xF6E8D8, 0x070D1F)
-    static let card = Color(red: 0.10, green: 0.22, blue: 0.42).opacity(0.30)
+    static let card = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.10, green: 0.22, blue: 0.42, alpha: 0.30)
+                                                                      : UIColor(white: 1, alpha: 0.62) })
     static let card2 = dyn(0xFFFFFF, 0xFFFFFF).opacity(0.35)
     static let line = dyn(0xC9B79C, 0x33506E)
     static let text = dyn(0x1D2A3A, 0xF2F4F8)

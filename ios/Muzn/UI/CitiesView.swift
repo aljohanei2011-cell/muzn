@@ -23,7 +23,15 @@ struct CitiesView: View {
             guard !Task.isCancelled else { return }
             results = await Services.search(query)
         }
-        .task { await store.refreshBriefs() }
+        .task {
+            // Again if the service was busy.
+            for _ in 0..<4 {
+                await store.refreshBriefs()
+                if !store.briefs.isEmpty { return }
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                if Task.isCancelled { return }
+            }
+        }
         .sheet(isPresented: $showSettings) { SettingsView().environmentObject(store) }
     }
 
